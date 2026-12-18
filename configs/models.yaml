@@ -80,9 +80,10 @@ models:
     slug: "openai/gpt-6-luna-decisions"
     tier: frontier
     free: false
+    enabled: false
     input_price_per_m: 0.10
     modalities: [text, image]
-    notes: "OpenAI GPT-6 Luna Decisions"
+    notes: "Disabled for future runs (high cost / low Elo ~154; existing 26 games & Step 1 data retained)"
 
   - bot_id: drex_max_v2
     slug: "nace-ai/drex-max-v2"
