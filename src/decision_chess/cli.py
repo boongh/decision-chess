@@ -216,9 +216,10 @@ def _cmd_solve(args: argparse.Namespace) -> None:
             if not step0_games:
                 raise RuntimeError("Cannot use --freeze-step0 without step0_anchor games.")
             step0_res = solve_elo(step0_games, fixed_ratings=fixed, n_bootstrap=0)
-            fixed = {r.bot_id: r.elo for r in step0_res.ratings}
             tourn_stages = stages or ["step2_initial", "step3_refine"]
             games = store.fetch_games(stages=tourn_stages, track=args.track)
+            played_ids = {g.white_id for g in games} | {g.black_id for g in games}
+            fixed = {r.bot_id: r.elo for r in step0_res.ratings if r.bot_id in played_ids}
         elif args.joint_track:
             step0_games = store.fetch_games(stages=["step0_anchor"], track="local")
             tourn_stages = stages or ["step2_initial", "step3_refine"]
