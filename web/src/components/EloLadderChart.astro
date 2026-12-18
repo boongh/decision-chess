@@ -1,0 +1,186 @@
+---
+export interface LeaderboardRow {
+  bot_id: string;
+  kind: "model" | "anchor";
+  tier: string;
+  elo: number | null;
+  ci_low: number | null;
+  ci_high: number | null;
+  is_fixed: boolean;
+  games: number;
+}
+
+interface Props {
+  rows: LeaderboardRow[];
+}
+
+const { rows } = Astro.props;
+
+// Plot rated models + key Stockfish reference rungs so the hierarchy is legible at a glance.
+const keyAnchors = new Set([
+  "sf_skew_b1.80",
+  "sf_anchor_1320",
+  "sf_skew_b0.50",
+  "sf_skew_b0.25",
+  "sf_skew_b0.17",
+  "sf_skew_b0.10",
+  "uniform_random",
+]);
+
+const plotted = rows
+  .filter((r) => r.elo !== null && (r.kind === "model" || keyAnchors.has(r.bot_id)))
+  .sort((a, b) => (b.elo ?? -9999) - (a.elo ?? -9999));
+
+const minX = -300;
+const maxX = 1900;
+const padLeft = 178;
+const padRight = 56;
+const padTop = 24;
+const rowH = 22;
+const svgW = 680;
+const plotW = svgW - padLeft - padRight;
+const svgH = padTop + plotted.length * rowH + 28;
+
+const xOf = (val: number) => {
+  const clamped = Math.max(minX, Math.min(maxX, val));
+  return padLeft + ((clamped - minX) / (maxX - minX)) * plotW;
+};
+
+const ticks = [-200, 0, 400, 800, 1200, 1600, 1800];
+const anchorX = xOf(1320);
+---
+
+<div class="ladder-wrap">
+  <svg
+    viewBox={`0 0 ${svgW} ${svgH}`}
+    class="ladder-svg"
+    role="img"
+    aria-label="Anchored Elo ratings with 95 percent confidence intervals for System 1 decision models and Stockfish anchors"
+  >
+    {/* Vertical gridlines */}
+    {ticks.map((t) => (
+      <g>
+        <line
+          x1={xOf(t)}
+          y1={padTop - 8}
+          x2={xOf(t)}
+          y2={svgH - 22}
+          stroke="var(--border)"
+          stroke-width="1"
+        />
+        <text
+          x={xOf(t)}
+          y={svgH - 6}
+          text-anchor="middle"
+          fill="var(--text-muted)"
+          font-family="var(--font-mono)"
+          font-size="10"
+        >
+          {t}
+        </text>
+      </g>
+    ))}
+
+    {/* Pinned Stockfish 1320 reference line */}
+    <line
+      x1={anchorX}
+      y1={padTop - 10}
+      x2={anchorX}
+      y2={svgH - 22}
+      stroke="var(--text-muted)"
+      stroke-width="1"
+      stroke-dasharray="3 3"
+    />
+    <text
+      x={anchorX}
+      y={11}
+      text-anchor="middle"
+      fill="var(--text-secondary)"
+      font-family="var(--font-mono)"
+      font-size="10"
+    >
+      Anchor 1320
+    </text>
+
+    {/* Rows */}
+    {plotted.map((row, idx) => {
+      const y = padTop + idx * rowH + rowH / 2;
+      const elo = row.elo as number;
+      const isModel = row.kind === "model";
+      const lo = row.ci_low ?? elo;
+      const hi = row.ci_high ?? elo;
+      const hiClipped = hi > maxX;
+      const loClipped = lo < minX;
+      const cx = xOf(elo);
+      const x1 = xOf(lo);
+      const x2 = xOf(hi);
+      const label = row.bot_id.replace(/_free$/, "");
+
+      return (
+        <g>
+          <text
+            x={padLeft - 10}
+            y={y + 3.5}
+            text-anchor="end"
+            fill={isModel ? "var(--text)" : "var(--text-muted)"}
+            font-family="var(--font-mono)"
+            font-size="11"
+            font-weight={isModel ? "500" : "400"}
+          >
+            {label}
+          </text>
+
+          {/* 95% CI whisker */}
+          {!row.is_fixed && (
+            <line
+              x1={x1}
+              y1={y}
+              x2={x2}
+              y2={y}
+              stroke={isModel ? "var(--accent)" : "var(--border-strong)"}
+              stroke-width={isModel ? "2" : "1.5"}
+              stroke-dasharray={hiClipped || loClipped ? "3 2" : undefined}
+              opacity={isModel ? "0.55" : "0.9"}
+            />
+          )}
+
+          {/* Point estimate dot */}
+          <circle
+            cx={cx}
+            cy={y}
+            r={isModel ? 4.2 : 3}
+            fill={isModel ? "var(--accent)" : "var(--surface)"}
+            stroke={isModel ? "var(--accent)" : "var(--text-muted)"}
+            stroke-width="1.5"
+          />
+
+          {/* Numeric Elo readout */}
+          <text
+            x={Math.min(svgW - 4, Math.max(cx + 9, x2 + 6))}
+            y={y + 3.5}
+            text-anchor="start"
+            fill={isModel ? "var(--text-secondary)" : "var(--text-muted)"}
+            font-family="var(--font-mono)"
+            font-size="10.5"
+          >
+            {Math.round(elo)}
+          </text>
+        </g>
+      );
+    })}
+  </svg>
+</div>
+
+<style>
+  .ladder-wrap {
+    inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  .ladder-svg {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 520px;
+    block-size: auto;
+  }
+</style>

@@ -1,0 +1,1139 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import EloLadderChart from "../components/EloLadderChart.astro";
+import SvgSprites from "../components/SvgSprites.astro";
+import "../styles/tokens.css";
+
+interface LeaderboardRow {
+  bot_id: string;
+  kind: "model" | "anchor";
+  tier: string;
+  slug: string | null;
+  free: boolean;
+  elo: number | null;
+  ci_low: number | null;
+  ci_high: number | null;
+  se: number | null;
+  is_fixed: boolean;
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  score_pct: number | null;
+  draw_pct: number | null;
+  win_pct_drop: number | null;
+  median_win_drop: number | null;
+  top1_pct: number | null;
+  top3_pct: number | null;
+  order_flip_rate: number | null;
+  avg_latency_ms: number | null;
+  game_cost_usd: number;
+  probe_cost_usd: number;
+  total_cost_usd: number;
+}
+
+interface OverviewPayload {
+  track: string;
+  updated_at: string;
+  summary: {
+    step0_games: number;
+    tournament_games: number;
+    total_games: number;
+    models_tracked: number;
+    anchors_tracked: number;
+    white_advantage_elo: number;
+    total_cost_usd: number;
+  };
+  leaderboard: LeaderboardRow[];
+}
+
+interface ProbeSummaryRow {
+  bot_id: string;
+  track: string;
+  trials: number;
+  mean_win_pct_drop: number;
+  top1_pct: number;
+  top3_pct: number;
+  order_flip_rate: number | null;
+}
+
+const publicDir = path.resolve(process.cwd(), "public");
+const overviewPath = path.join(publicDir, "data", "overview.json");
+const probesPath = path.join(publicDir, "data", "probes.json");
+
+const overview: OverviewPayload = fs.existsSync(overviewPath)
+  ? JSON.parse(fs.readFileSync(overviewPath, "utf-8"))
+  : {
+      track: "ascii_san_v1",
+      updated_at: "",
+      summary: {
+        step0_games: 0,
+        tournament_games: 0,
+        total_games: 0,
+        models_tracked: 0,
+        anchors_tracked: 0,
+        white_advantage_elo: 0,
+        total_cost_usd: 0,
+      },
+      leaderboard: [],
+    };
+
+const probesRaw: { probes: ProbeSummaryRow[] } = fs.existsSync(probesPath)
+  ? JSON.parse(fs.readFileSync(probesPath, "utf-8"))
+  : { probes: [] };
+
+// Build Track A vs Track B ablation pairs for models tested on both tracks.
+const byBotTrack = new Map<string, { a?: ProbeSummaryRow; b?: ProbeSummaryRow }>();
+for (const p of probesRaw.probes) {
+  if (p.bot_id.startsWith("sf_") || p.bot_id === "uniform_random") continue;
+  const entry = byBotTrack.get(p.bot_id) ?? {};
+  if (p.track === "fen_uci_v1") entry.a = p;
+  if (p.track === "ascii_san_v1") entry.b = p;
+  byBotTrack.set(p.bot_id, entry);
+}
+const trackPairs = [...byBotTrack.entries()]
+  .filter(([, v]) => v.a && v.b)
+  .map(([bot_id, v]) => ({ bot_id, a: v.a!, b: v.b! }))
+  .sort((x, y) => x.b.mean_win_pct_drop - y.b.mean_win_pct_drop);
+
+const snapshotDate = overview.updated_at ? overview.updated_at.slice(0, 10) : "Snapshot";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>decision-chess — Zero-shot chess Elo for System 1 decision models</title>
+    <meta
+      name="description"
+      content="Zero-shot chess Elo ratings, move quality probes, and full-game replays for single-pass System 1 decision models anchored against Stockfish 1320."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <SvgSprites />
+
+    <div class="shell">
+      <header class="site-nav">
+        <a href="/" class="brand-mark">
+          <svg aria-hidden="true"><use href="#ic-knight" /></svg>
+          <span>decision-chess</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary sections">
+          <a href="#ratings">Ratings</a>
+          <a href="#replay">Game replay</a>
+          {trackPairs.length > 0 && <a href="#ablation">Track comparison</a>}
+          <a href="#methodology">Methodology</a>
+        </nav>
+      </header>
+
+      <main>
+        <!-- Hero split: context on left, live Elo ladder range chart on right -->
+        <section class="hero" aria-labelledby="hero-heading">
+          <div class="hero-copy">
+            <h1 id="hero-heading">Zero-shot chess Elo for System 1 decision models</h1>
+            <p>
+              Each model sees an ASCII board and the shuffled list of legal SAN moves, then picks one
+              move in a single forward pass with zero thinking tokens. All ratings are solved jointly
+              by Bradley-Terry maximum likelihood against a Stockfish 1320 anchor and an eleven-rung
+              rank-skew ladder down to uniform random.
+            </p>
+            <div class="hero-actions">
+              <a href="#replay" class="btn-link primary">Replay games</a>
+              <a href="#ratings" class="btn-link">View full table</a>
+            </div>
+            <div class="hero-facts">
+              <div class="fact">
+                <span class="fact-label">Models tested</span>
+                <span class="fact-value">{overview.summary.models_tracked}</span>
+              </div>
+              <div class="fact">
+                <span class="fact-label">Games rated</span>
+                <span class="fact-value">{overview.summary.total_games.toLocaleString("en-US")}</span>
+              </div>
+              <div class="fact">
+                <span class="fact-label">Total API spend</span>
+                <span class="fact-value">${overview.summary.total_cost_usd.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="visual-head">
+              <h2 class="visual-title">Anchored Elo ratings (95% CI)</h2>
+              <div class="visual-legend">
+                <span class="legend-item">
+                  <span class="legend-dot" style="background: var(--accent);"></span>
+                  Decision model
+                </span>
+                <span class="legend-item">
+                  <span class="legend-dot" style="background: var(--text-muted);"></span>
+                  Stockfish ladder
+                </span>
+              </div>
+            </div>
+            <EloLadderChart rows={overview.leaderboard} />
+          </div>
+        </section>
+
+        <!-- Ratings & Diagnostics Table -->
+        <section id="ratings" class="section" aria-labelledby="ratings-heading">
+          <div class="section-head">
+            <div>
+              <h2 id="ratings-heading">Ratings and move diagnostics</h2>
+              <p>
+                Click any column header to sort, or click a model name to filter the finished games below.
+                Track: <span class="mono">{overview.track}</span>, updated <span class="mono">{snapshotDate}</span>.
+              </p>
+            </div>
+            <div class="segmented" role="group" aria-label="Filter rating rows">
+              <button type="button" data-kind-filter="all" aria-pressed="true">All</button>
+              <button type="button" data-kind-filter="model" aria-pressed="false">Decision models</button>
+              <button type="button" data-kind-filter="anchor" aria-pressed="false">Stockfish ladder</button>
+            </div>
+          </div>
+
+          <div id="sort-status" class="sr-only" role="status"></div>
+
+          <div tabindex="0" role="region" aria-labelledby="ratings-caption" class="table-wrapper">
+            <table class="data-table" id="ratings-table">
+              <caption id="ratings-caption">
+                Joint Bradley-Terry Elo ratings anchored at Stockfish 1320 with Step 1 Win% drop, order-flip rate, latency, and API spend
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-type="string">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Model or anchor
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col" data-type="string">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Tier
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col" data-type="number" aria-sort="descending">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Elo
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col">95% CI</th>
+                  <th scope="col" data-type="number">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Games
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col">W / D / L</th>
+                  <th scope="col" data-type="number">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Score
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col" data-type="number">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Win% drop
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col" data-type="number">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Top-1
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col" data-type="number">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Order flip
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col" data-type="number">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Avg ms
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                  <th scope="col" data-type="number">
+                    <button type="button" commandfor="ratings-table" command="--sort" aria-description="Sortable">
+                      Cost
+                      <span class="sort-chevron" aria-hidden="true">
+                        <svg class="icon-svg"><use href="#ic-sort" /></svg>
+                      </span>
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="ratings-tbody">
+                {overview.leaderboard.map((row) => (
+                  <tr data-kind={row.kind} data-bot-id={row.bot_id}>
+                    <th scope="row" data-value={row.bot_id}>
+                      <button type="button" class="row-bot-btn" data-filter-bot={row.bot_id}>
+                        {row.bot_id}
+                      </button>
+                    </th>
+                    <td data-value={row.tier}>
+                      <span class="tier-tag">
+                        <span class="tier-dot" data-tier={row.tier} aria-hidden="true"></span>
+                        {row.tier}
+                      </span>
+                    </td>
+                    <td class="elo-cell" data-value={row.elo !== null ? String(row.elo) : "NaN"}>
+                      {row.elo !== null ? row.elo.toFixed(1) : "—"}
+                    </td>
+                    <td class="mono">
+                      {row.is_fixed
+                        ? "Pinned"
+                        : row.ci_low !== null && row.ci_high !== null
+                          ? `[${Math.round(row.ci_low)}, ${Math.round(row.ci_high)}]`
+                          : "—"}
+                    </td>
+                    <td class="mono" data-value={String(row.games)}>{row.games}</td>
+                    <td class="mono">
+                      {row.games > 0 ? `${row.wins}/${row.draws}/${row.losses}` : "—"}
+                    </td>
+                    <td class="mono" data-value={row.score_pct !== null ? String(row.score_pct) : "NaN"}>
+                      {row.score_pct !== null ? `${row.score_pct.toFixed(1)}%` : "—"}
+                    </td>
+                    <td class="mono" data-value={row.win_pct_drop !== null ? String(row.win_pct_drop) : "NaN"}>
+                      {row.win_pct_drop !== null ? `${row.win_pct_drop.toFixed(2)}%` : "—"}
+                    </td>
+                    <td class="mono" data-value={row.top1_pct !== null ? String(row.top1_pct) : "NaN"}>
+                      {row.top1_pct !== null ? `${row.top1_pct.toFixed(1)}%` : "—"}
+                    </td>
+                    <td class="mono" data-value={row.order_flip_rate !== null ? String(row.order_flip_rate) : "NaN"}>
+                      {row.order_flip_rate !== null ? `${row.order_flip_rate.toFixed(1)}%` : "—"}
+                    </td>
+                    <td class="mono" data-value={row.avg_latency_ms !== null ? String(row.avg_latency_ms) : "NaN"}>
+                      {row.avg_latency_ms !== null ? Math.round(row.avg_latency_ms) : "—"}
+                    </td>
+                    <td class="mono" data-value={String(row.total_cost_usd)}>
+                      ${row.total_cost_usd.toFixed(4)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Finished Games & Board Replay -->
+        <section id="replay" class="section" aria-labelledby="replay-heading">
+          <div class="section-head">
+            <div>
+              <h2 id="replay-heading">Game replay</h2>
+              <p>
+                Every tournament game is archived as static JSON and PGN. Pick any match to step through
+                moves, inspect the model's probability distribution on each turn, or autoplay at one move
+                per second.
+              </p>
+            </div>
+            <a id="pgn-download-link" class="btn-link" href="#" download style="display: none;">
+              <svg class="icon-svg" aria-hidden="true"><use href="#ic-download" /></svg>
+              <span>Download PGN</span>
+            </a>
+          </div>
+
+          <div class="replay-workspace">
+            <div class="panel-card">
+              <div class="search-row">
+                <input
+                  type="search"
+                  id="game-search"
+                  placeholder="Search model or opening"
+                  aria-label="Search finished games by model or opening"
+                />
+                <button type="button" id="clear-search" class="btn-quiet">Clear</button>
+              </div>
+              <div class="mono" style="font-size: 12px; color: var(--text-muted);" id="games-count">
+                Loading games...
+              </div>
+              <div id="games-list" class="scroll-pane" role="region" aria-label="Finished games"></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="scoresheet-head">
+                <div>
+                  <h3 id="replay-match-title" class="mono" style="font-size: 15px;">Select a game</h3>
+                  <div id="replay-match-meta" style="font-size: 13px; color: var(--text-muted);">
+                    Opening and result appear here
+                  </div>
+                </div>
+                <span id="replay-result-chip" class="result-chip">—</span>
+              </div>
+
+              <div class="board-stage">
+                <div class="board-col">
+                  <div class="player-bar">
+                    <span class="player-name" id="top-name">—</span>
+                    <span class="player-side">
+                      <span class="side-swatch" id="top-swatch" data-side="black" aria-hidden="true"></span>
+                      <span id="top-side-label">Black</span>
+                    </span>
+                  </div>
+
+                  <div class="chessboard" id="chessboard" role="img" aria-label="Chessboard position"></div>
+
+                  <div class="player-bar">
+                    <span class="player-name" id="bottom-name">—</span>
+                    <span class="player-side">
+                      <span class="side-swatch" id="bottom-swatch" data-side="white" aria-hidden="true"></span>
+                      <span id="bottom-side-label">White</span>
+                    </span>
+                  </div>
+
+                  <div class="transport">
+                    <button type="button" id="ctl-start" aria-label="Jump to start">
+                      <svg class="icon-svg" aria-hidden="true"><use href="#ic-start" /></svg>
+                    </button>
+                    <button type="button" id="ctl-prev" aria-label="Previous move">
+                      <svg class="icon-svg" aria-hidden="true"><use href="#ic-prev" /></svg>
+                    </button>
+                    <button type="button" id="ctl-play" class="primary" aria-pressed="false">
+                      <svg class="icon-svg" id="ctl-play-icon" aria-hidden="true"><use href="#ic-play" /></svg>
+                      <span id="ctl-play-text">Autoplay</span>
+                    </button>
+                    <button type="button" id="ctl-next" aria-label="Next move">
+                      <svg class="icon-svg" aria-hidden="true"><use href="#ic-next" /></svg>
+                    </button>
+                    <button type="button" id="ctl-end" aria-label="Jump to final move">
+                      <svg class="icon-svg" aria-hidden="true"><use href="#ic-end" /></svg>
+                    </button>
+                    <select id="ctl-speed" aria-label="Autoplay interval">
+                      <option value="2000">0.5x (2.0s)</option>
+                      <option value="1000" selected>1.0s / move</option>
+                      <option value="500">2x (0.5s)</option>
+                      <option value="250">4x (0.25s)</option>
+                    </select>
+                    <button type="button" id="ctl-flip" aria-label="Flip board orientation">
+                      <svg class="icon-svg" aria-hidden="true"><use href="#ic-flip" /></svg>
+                      <span>Flip</span>
+                    </button>
+                  </div>
+
+                  <div class="scrubber-bar">
+                    <span id="ply-readout">Ply 0 / 0</span>
+                    <input type="range" id="ply-range" min="0" max="0" value="0" aria-label="Scrub game plies" />
+                    <span id="move-readout">—</span>
+                  </div>
+
+                  <div class="shortcuts-line" aria-label="Keyboard shortcuts">
+                    <span class="shortcut-item"><span class="keycap">←</span><span class="keycap">→</span> Step</span>
+                    <span class="shortcut-item"><span class="keycap">Space</span> Autoplay</span>
+                    <span class="shortcut-item"><span class="keycap">F</span> Flip board</span>
+                  </div>
+                </div>
+
+                <div class="scoresheet-col">
+                  <div>
+                    <div class="scoresheet-head" style="margin-block-end: 8px;">
+                      <h3>Scoresheet</h3>
+                      <span class="mono" style="font-size: 12px; color: var(--text-muted);" id="ply-timing">—</span>
+                    </div>
+                    <div id="move-sheet" class="move-sheet"></div>
+                  </div>
+
+                  <div class="probs-card">
+                    <div class="scoresheet-head">
+                      <h3>Top move probabilities</h3>
+                      <span class="mono" style="font-size: 12px; color: var(--text-muted);" id="probs-bot">—</span>
+                    </div>
+                    <div id="prob-list" class="prob-list">
+                      <span style="font-size: 13px; color: var(--text-muted);">
+                        Step to a decision-model move to inspect its probability distribution.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Track A vs Track B Ablation -->
+        {trackPairs.length > 0 && (
+          <section id="ablation" class="section" aria-labelledby="ablation-heading">
+            <div class="section-head">
+              <div>
+                <h2 id="ablation-heading">Board representation ablation</h2>
+                <p>
+                  Same middlegame positions evaluated under Track A (raw FEN with UCI coordinates) versus
+                  Track B (labeled 8x8 ASCII board with Standard Algebraic Notation). Lower Win% drop is
+                  stronger.
+                </p>
+              </div>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="ablation-caption" class="table-wrapper">
+              <table class="data-table" style="min-inline-size: 640px;">
+                <caption id="ablation-caption">
+                  Step 1 single-move Win% drop and order-flip rate under Track A versus Track B
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Model</th>
+                    <th scope="col">Track A drop (FEN + UCI)</th>
+                    <th scope="col">Track B drop (ASCII + SAN)</th>
+                    <th scope="col">Change</th>
+                    <th scope="col">Track A flip</th>
+                    <th scope="col">Track B flip</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {trackPairs.map(({ bot_id, a, b }) => {
+                    const delta = b.mean_win_pct_drop - a.mean_win_pct_drop;
+                    return (
+                      <tr>
+                        <th scope="row" class="mono">{bot_id}</th>
+                        <td class="mono">{a.mean_win_pct_drop.toFixed(2)}%</td>
+                        <td class="mono elo-cell">{b.mean_win_pct_drop.toFixed(2)}%</td>
+                        <td class="mono">{delta >= 0 ? `+${delta.toFixed(2)}%` : `${delta.toFixed(2)}%`}</td>
+                        <td class="mono">
+                          {a.order_flip_rate !== null ? `${a.order_flip_rate.toFixed(1)}%` : "—"}
+                        </td>
+                        <td class="mono">
+                          {b.order_flip_rate !== null ? `${b.order_flip_rate.toFixed(1)}%` : "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        <!-- Methodology -->
+        <section id="methodology" class="section" aria-labelledby="method-heading">
+          <div class="section-head">
+            <div>
+              <h2 id="method-heading">Methodology</h2>
+              <p>
+                Built to measure zero-shot board intuition in a single forward pass, without fine-tuning,
+                external search, or chain-of-thought tokens.
+              </p>
+            </div>
+          </div>
+
+          <div class="method-grid">
+            <article class="method-card">
+              <h3>Single-pass move selection</h3>
+              <p>
+                Each turn sends one choice query over all legal moves (shuffled deterministically per
+                position to average out option-order bias). No prose hints such as "captures knight" or
+                "gives check" are included in option labels.
+              </p>
+            </article>
+            <article class="method-card">
+              <h3>Anchored rank-skew ladder</h3>
+              <p>
+                Stockfish 19 with UCI_LimitStrength at 1320 Elo is the sole pinned anchor. Eleven local
+                ladder rungs sample from Stockfish depth-5 MultiPV move rankings with decreasing skew
+                down to uniform random, solved jointly over 2,100 calibration games.
+              </p>
+            </article>
+            <article class="method-card">
+              <h3>Color-paired openings and CIs</h3>
+              <p>
+                Matches draw balanced 8-ply openings verified within 50 centipawns and play each opening
+                twice with swapped colors. Ratings and 95% confidence intervals use Bradley-Terry MLE
+                with paired-opening block bootstrapping.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span>decision-chess benchmark</span>
+        <span class="mono">Static snapshot: {snapshotDate}</span>
+      </footer>
+    </div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+        const PIECE_IDS: Record<string, string> = {
+          K: "#piece-wK", Q: "#piece-wQ", R: "#piece-wR", B: "#piece-wB", N: "#piece-wN", P: "#piece-wP",
+          k: "#piece-bK", q: "#piece-bQ", r: "#piece-bR", b: "#piece-bB", n: "#piece-bN", p: "#piece-bP",
+        };
+
+        // --- 1. Sortable Ratings Table (Modern Web Guidance: invoker commands + click fallback + moveBefore) ---
+        const ratingsTable = document.getElementById("ratings-table") as HTMLTableElement | null;
+        const ratingsTbody = document.getElementById("ratings-tbody") as HTMLTableSectionElement | null;
+        const sortStatus = document.getElementById("sort-status");
+        const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+        function reorderRows(orderedRows: HTMLTableRowElement[]) {
+          if (!ratingsTbody || !ratingsTable) return;
+          const useMoveBefore = "moveBefore" in Element.prototype;
+          const apply = () => {
+            for (const row of orderedRows) {
+              if (useMoveBefore) {
+                (ratingsTbody as unknown as { moveBefore: (n: Node, ref: Node | null) => void }).moveBefore(row, null);
+              } else {
+                ratingsTbody.append(row);
+              }
+            }
+          };
+          const vtTable = ratingsTable as unknown as { startViewTransition?: (cb: () => void) => void };
+          if (typeof vtTable.startViewTransition === "function" && orderedRows.length <= 40) {
+            vtTable.startViewTransition(apply);
+          } else {
+            apply();
+          }
+        }
+
+        function sortByHeaderButton(button: HTMLButtonElement) {
+          if (!ratingsTable || !ratingsTbody) return;
+          const th = button.closest("th");
+          if (!th) return;
+          const direction = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+          const headRow = ratingsTable.tHead?.rows[0];
+          if (headRow) {
+            for (const header of Array.from(headRow.cells)) {
+              header.removeAttribute("aria-sort");
+            }
+          }
+          th.setAttribute("aria-sort", direction);
+
+          const colIdx = th.cellIndex;
+          const colType = th.dataset.type || "string";
+          const factor = direction === "ascending" ? 1 : -1;
+          const rows = Array.from(ratingsTbody.rows);
+
+          rows.sort((a, b) => {
+            const va = a.cells[colIdx]?.dataset.value ?? a.cells[colIdx]?.textContent?.trim() ?? "";
+            const vb = b.cells[colIdx]?.dataset.value ?? b.cells[colIdx]?.textContent?.trim() ?? "";
+            if (colType === "number") {
+              const na = Number(va);
+              const nb = Number(vb);
+              if (Number.isNaN(na) && Number.isNaN(nb)) return 0;
+              if (Number.isNaN(na)) return 1;
+              if (Number.isNaN(nb)) return -1;
+              return factor * (na - nb);
+            }
+            return factor * collator.compare(va, vb);
+          });
+
+          reorderRows(rows);
+          if (sortStatus) {
+            sortStatus.textContent = `Sorted by ${button.textContent?.trim() ?? ""}, ${direction}, ${rows.length} rows`;
+          }
+        }
+
+        if (ratingsTable) {
+          ratingsTable.addEventListener("command", (event: Event) => {
+            const cmdEv = event as Event & { command?: string; source?: HTMLElement };
+            if (cmdEv.command === "--sort" && cmdEv.source instanceof HTMLButtonElement) {
+              sortByHeaderButton(cmdEv.source);
+            }
+          });
+          if (!("commandForElement" in HTMLButtonElement.prototype)) {
+            for (const btn of Array.from(ratingsTable.querySelectorAll<HTMLButtonElement>('thead button[command="--sort"]'))) {
+              btn.addEventListener("click", () => sortByHeaderButton(btn));
+            }
+          }
+        }
+
+        // Row kind filter
+        for (const btn of Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-kind-filter]"))) {
+          btn.addEventListener("click", () => {
+            const kind = btn.dataset.kindFilter || "all";
+            for (const other of Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-kind-filter]"))) {
+              other.setAttribute("aria-pressed", String(other === btn));
+            }
+            if (ratingsTbody) {
+              for (const row of Array.from(ratingsTbody.rows)) {
+                row.hidden = kind !== "all" && row.dataset.kind !== kind;
+              }
+            }
+          });
+        }
+
+        // --- 2. Static Game Index & Interactive Board Replay ---
+        interface GameIndexItem {
+          game_id: string;
+          stage: string;
+          track: string;
+          white_id: string;
+          black_id: string;
+          opening_id: string;
+          result: string;
+          termination_reason: string;
+          ply_count: number;
+          json_url: string;
+          pgn_url: string;
+        }
+
+        interface ReplayFrame {
+          ply: number;
+          fen: string;
+          uci: string | null;
+          san: string | null;
+          from_sq: string | null;
+          to_sq: string | null;
+          side: string | null;
+          bot_id: string | null;
+          latency_ms: number | null;
+          cost_usd: number | null;
+          top_probs: { uci: string; san: string; prob: number }[];
+        }
+
+        interface ReplayPayload {
+          game_id: string;
+          white_id: string;
+          black_id: string;
+          opening_id: string;
+          result: string;
+          termination_reason: string;
+          ply_count: number;
+          pgn_url?: string;
+          frames: ReplayFrame[];
+        }
+
+        const boardEl = document.getElementById("chessboard")!;
+        const gamesListEl = document.getElementById("games-list")!;
+        const gamesCountEl = document.getElementById("games-count")!;
+        const searchInput = document.getElementById("game-search") as HTMLInputElement;
+        const moveSheetEl = document.getElementById("move-sheet")!;
+        const probListEl = document.getElementById("prob-list")!;
+        const plyRange = document.getElementById("ply-range") as HTMLInputElement;
+        const playBtn = document.getElementById("ctl-play") as HTMLButtonElement;
+        const playText = document.getElementById("ctl-play-text")!;
+        const playIconUse = document.querySelector("#ctl-play-icon use")!;
+        const speedSelect = document.getElementById("ctl-speed") as HTMLSelectElement;
+        const pgnLink = document.getElementById("pgn-download-link") as HTMLAnchorElement;
+
+        let allGames: GameIndexItem[] = [];
+        let currentReplay: ReplayPayload | null = null;
+        let selectedGameId: string | null = null;
+        let frameIdx = 0;
+        let flipped = false;
+        let autoplayMs = 1000;
+        let autoplayTimer: number | null = null;
+
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        interface SqRef {
+          sq: HTMLDivElement;
+          rank: HTMLSpanElement;
+          file: HTMLSpanElement;
+          svg: SVGSVGElement;
+          use: SVGUseElement;
+        }
+        const squares: SqRef[] = [];
+
+        function initBoard() {
+          boardEl.replaceChildren();
+          squares.length = 0;
+          for (let i = 0; i < 64; i++) {
+            const sq = document.createElement("div");
+            sq.className = "sq";
+            const rank = document.createElement("span");
+            rank.className = "sq-coord sq-rank";
+            const file = document.createElement("span");
+            file.className = "sq-coord sq-file";
+            const svg = document.createElementNS(SVG_NS, "svg");
+            svg.setAttribute("class", "piece-svg");
+            svg.setAttribute("aria-hidden", "true");
+            const use = document.createElementNS(SVG_NS, "use");
+            svg.append(use);
+            sq.append(rank, file, svg);
+            boardEl.append(sq);
+            squares.push({ sq, rank, file, svg, use });
+          }
+          renderFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", null, null);
+        }
+
+        function parseFen(fen: string): (string | null)[][] {
+          const placement = (fen || "8/8/8/8/8/8/8/8").split(" ")[0];
+          return placement.split("/").map((rankStr) => {
+            const row: (string | null)[] = [];
+            for (const ch of rankStr) {
+              if (ch >= "1" && ch <= "8") {
+                for (let n = 0; n < Number(ch); n++) row.push(null);
+              } else {
+                row.push(ch);
+              }
+            }
+            return row;
+          });
+        }
+
+        function renderFen(fen: string, fromSq: string | null, toSq: string | null) {
+          const grid = parseFen(fen);
+          for (let vr = 0; vr < 8; vr++) {
+            for (let vc = 0; vc < 8; vc++) {
+              const br = flipped ? 7 - vr : vr;
+              const bc = flipped ? 7 - vc : vc;
+              const ref = squares[vr * 8 + vc];
+              const rankNum = 8 - br;
+              const sqName = FILES[bc] + String(rankNum);
+
+              ref.sq.dataset.dark = String((br + bc) % 2 === 1);
+              if (sqName === toSq) ref.sq.dataset.hl = "to";
+              else if (sqName === fromSq) ref.sq.dataset.hl = "from";
+              else delete ref.sq.dataset.hl;
+
+              ref.rank.textContent = vc === 0 ? String(rankNum) : "";
+              ref.file.textContent = vr === 7 ? FILES[bc] : "";
+
+              const piece = grid[br]?.[bc] ?? null;
+              const sym = piece ? PIECE_IDS[piece] : null;
+              if (sym) {
+                ref.use.setAttribute("href", sym);
+                ref.svg.style.display = "block";
+              } else {
+                ref.use.removeAttribute("href");
+                ref.svg.style.display = "none";
+              }
+            }
+          }
+        }
+
+        function updatePlayers() {
+          if (!currentReplay) return;
+          const topName = document.getElementById("top-name")!;
+          const topSide = document.getElementById("top-side-label")!;
+          const topSwatch = document.getElementById("top-swatch") as HTMLElement;
+          const botName = document.getElementById("bottom-name")!;
+          const botSide = document.getElementById("bottom-side-label")!;
+          const botSwatch = document.getElementById("bottom-swatch") as HTMLElement;
+
+          if (flipped) {
+            topName.textContent = currentReplay.white_id;
+            topSide.textContent = "White";
+            topSwatch.dataset.side = "white";
+            botName.textContent = currentReplay.black_id;
+            botSide.textContent = "Black";
+            botSwatch.dataset.side = "black";
+          } else {
+            topName.textContent = currentReplay.black_id;
+            topSide.textContent = "Black";
+            topSwatch.dataset.side = "black";
+            botName.textContent = currentReplay.white_id;
+            botSide.textContent = "White";
+            botSwatch.dataset.side = "white";
+          }
+        }
+
+        function stopAutoplay() {
+          if (autoplayTimer !== null) {
+            window.clearInterval(autoplayTimer);
+            autoplayTimer = null;
+          }
+          playBtn.setAttribute("aria-pressed", "false");
+          playText.textContent = "Autoplay";
+          playIconUse.setAttribute("href", "#ic-play");
+        }
+
+        function startAutoplay() {
+          if (!currentReplay || currentReplay.frames.length <= 1) return;
+          stopAutoplay();
+          if (frameIdx >= currentReplay.frames.length - 1) {
+            goToFrame(0);
+          }
+          playBtn.setAttribute("aria-pressed", "true");
+          playText.textContent = "Pause";
+          playIconUse.setAttribute("href", "#ic-pause");
+          autoplayTimer = window.setInterval(() => {
+            if (!currentReplay || frameIdx >= currentReplay.frames.length - 1) {
+              stopAutoplay();
+              return;
+            }
+            goToFrame(frameIdx + 1);
+          }, autoplayMs);
+        }
+
+        function goToFrame(idx: number) {
+          if (!currentReplay || !currentReplay.frames.length) return;
+          const maxIdx = currentReplay.frames.length - 1;
+          frameIdx = Math.max(0, Math.min(idx, maxIdx));
+          const frame = currentReplay.frames[frameIdx];
+
+          renderFen(frame.fen, frame.from_sq, frame.to_sq);
+          plyRange.max = String(maxIdx);
+          plyRange.value = String(frameIdx);
+          document.getElementById("ply-readout")!.textContent = `Ply ${frame.ply} / ${currentReplay.ply_count}`;
+          document.getElementById("move-readout")!.textContent = frame.san
+            ? `${frame.side === "white" ? "White" : "Black"} ${frame.san}`
+            : "Start";
+
+          for (const btn of Array.from(moveSheetEl.querySelectorAll<HTMLButtonElement>(".sheet-move"))) {
+            const active = Number(btn.dataset.idx) === frameIdx;
+            btn.dataset.active = String(active);
+            if (active) {
+              btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+            }
+          }
+
+          const timingParts: string[] = [];
+          if (frame.latency_ms !== null) timingParts.push(`${Math.round(frame.latency_ms)} ms`);
+          if (frame.cost_usd !== null && frame.cost_usd > 0) timingParts.push(`$${frame.cost_usd.toFixed(5)}`);
+          document.getElementById("ply-timing")!.textContent = timingParts.join("  ") || "—";
+          document.getElementById("probs-bot")!.textContent = frame.bot_id || "—";
+
+          probListEl.replaceChildren();
+          if (!frame.top_probs || !frame.top_probs.length) {
+            const msg = document.createElement("span");
+            msg.style.fontSize = "13px";
+            msg.style.color = "var(--text-muted)";
+            msg.textContent = frame.ply === 0
+              ? "Initial 8-ply opening position."
+              : "No move probability distribution logged for this turn.";
+            probListEl.append(msg);
+          } else {
+            for (const cand of frame.top_probs) {
+              const row = document.createElement("div");
+              row.className = "prob-item";
+              row.dataset.chosen = String(cand.uci === frame.uci);
+
+              const lbl = document.createElement("span");
+              lbl.textContent = cand.san;
+
+              const bg = document.createElement("div");
+              bg.className = "prob-bar-bg";
+              const fill = document.createElement("div");
+              fill.className = "prob-bar-fill";
+              fill.style.inlineSize = `${Math.max(2, Math.min(100, cand.prob * 100)).toFixed(1)}%`;
+              bg.append(fill);
+
+              const pct = document.createElement("span");
+              pct.style.textAlign = "end";
+              pct.textContent = `${(cand.prob * 100).toFixed(1)}%`;
+
+              row.append(lbl, bg, pct);
+              probListEl.append(row);
+            }
+          }
+        }
+
+        function buildScoresheet(frames: ReplayFrame[]) {
+          moveSheetEl.replaceChildren();
+          for (let i = 1; i < frames.length; i += 2) {
+            const num = document.createElement("span");
+            num.className = "sheet-num";
+            num.textContent = `${Math.floor((i - 1) / 2) + 1}.`;
+            moveSheetEl.append(num);
+
+            for (const offset of [0, 1]) {
+              const fIdx = i + offset;
+              if (fIdx < frames.length) {
+                const f = frames[fIdx];
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "sheet-move";
+                btn.dataset.idx = String(fIdx);
+                btn.textContent = f.san || f.uci || "?";
+                btn.addEventListener("click", () => {
+                  stopAutoplay();
+                  goToFrame(fIdx);
+                });
+                moveSheetEl.append(btn);
+              } else {
+                moveSheetEl.append(document.createElement("span"));
+              }
+            }
+          }
+        }
+
+        async function openGame(game: GameIndexItem) {
+          stopAutoplay();
+          selectedGameId = game.game_id;
+          for (const row of Array.from(gamesListEl.querySelectorAll<HTMLButtonElement>(".game-row"))) {
+            row.dataset.selected = String(row.dataset.gameId === game.game_id);
+          }
+
+          const resp = await fetch(game.json_url);
+          if (!resp.ok) return;
+          const payload: ReplayPayload = await resp.json();
+          currentReplay = payload;
+
+          document.getElementById("replay-match-title")!.textContent =
+            `${payload.white_id} vs ${payload.black_id}`;
+          document.getElementById("replay-match-meta")!.textContent =
+            `${payload.opening_id}  ${payload.termination_reason}  ${payload.ply_count} plies`;
+          document.getElementById("replay-result-chip")!.textContent = payload.result;
+
+          pgnLink.href = game.pgn_url;
+          pgnLink.download = `${game.game_id}.pgn`;
+          pgnLink.style.display = "inline-flex";
+
+          updatePlayers();
+          buildScoresheet(payload.frames);
+          goToFrame(0);
+        }
+
+        function renderGamesList() {
+          const q = searchInput.value.trim().toLowerCase();
+          const filtered = q
+            ? allGames.filter(
+                (g) =>
+                  g.white_id.toLowerCase().includes(q) ||
+                  g.black_id.toLowerCase().includes(q) ||
+                  g.opening_id.toLowerCase().includes(q) ||
+                  g.termination_reason.toLowerCase().includes(q)
+              )
+            : allGames;
+
+          gamesCountEl.textContent = `${filtered.length} of ${allGames.length} games`;
+          gamesListEl.replaceChildren();
+
+          if (!filtered.length) {
+            const empty = document.createElement("div");
+            empty.style.padding = "16px";
+            empty.style.fontSize = "13px";
+            empty.style.color = "var(--text-muted)";
+            empty.textContent = "No finished games match this filter.";
+            gamesListEl.append(empty);
+            return;
+          }
+
+          for (const g of filtered.slice(0, 250)) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "game-row";
+            btn.dataset.gameId = g.game_id;
+            btn.dataset.selected = String(g.game_id === selectedGameId);
+
+            const top = document.createElement("div");
+            top.className = "game-row-top";
+            const players = document.createElement("span");
+            players.className = "game-row-players";
+            players.textContent = `${g.white_id} vs ${g.black_id}`;
+            const res = document.createElement("span");
+            res.className = "result-chip";
+            res.textContent = g.result;
+            top.append(players, res);
+
+            const sub = document.createElement("div");
+            sub.className = "game-row-sub";
+            const term = document.createElement("span");
+            term.textContent = `${g.termination_reason}, ${g.ply_count} plies`;
+            const op = document.createElement("span");
+            op.className = "mono";
+            op.textContent = g.opening_id;
+            sub.append(term, op);
+
+            btn.append(top, sub);
+            btn.addEventListener("click", () => openGame(g));
+            gamesListEl.append(btn);
+          }
+        }
+
+        // Clicking a bot name in the ratings table filters the finished games list and scrolls down.
+        for (const btn of Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-filter-bot]"))) {
+          btn.addEventListener("click", () => {
+            searchInput.value = btn.dataset.filterBot || "";
+            renderGamesList();
+            document.getElementById("replay")?.scrollIntoView({ behavior: "smooth" });
+          });
+        }
+
+        // Transport bindings
+        document.getElementById("ctl-start")!.addEventListener("click", () => { stopAutoplay(); goToFrame(0); });
+        document.getElementById("ctl-prev")!.addEventListener("click", () => { stopAutoplay(); goToFrame(frameIdx - 1); });
+        document.getElementById("ctl-next")!.addEventListener("click", () => { stopAutoplay(); goToFrame(frameIdx + 1); });
+        document.getElementById("ctl-end")!.addEventListener("click", () => {
+          stopAutoplay();
+          if (currentReplay) goToFrame(currentReplay.frames.length - 1);
+        });
+        playBtn.addEventListener("click", () => {
+          if (autoplayTimer !== null) stopAutoplay();
+          else startAutoplay();
+        });
+        speedSelect.addEventListener("change", () => {
+          autoplayMs = Number(speedSelect.value) || 1000;
+          if (autoplayTimer !== null) startAutoplay();
+        });
+        document.getElementById("ctl-flip")!.addEventListener("click", () => {
+          flipped = !flipped;
+          updatePlayers();
+          if (currentReplay?.frames[frameIdx]) {
+            const f = currentReplay.frames[frameIdx];
+            renderFen(f.fen, f.from_sq, f.to_sq);
+          }
+        });
+        plyRange.addEventListener("input", () => {
+          stopAutoplay();
+          goToFrame(Number(plyRange.value));
+        });
+        searchInput.addEventListener("input", renderGamesList);
+        document.getElementById("clear-search")!.addEventListener("click", () => {
+          searchInput.value = "";
+          renderGamesList();
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            stopAutoplay();
+            goToFrame(frameIdx - 1);
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            stopAutoplay();
+            goToFrame(frameIdx + 1);
+          } else if (e.key === " ") {
+            e.preventDefault();
+            if (autoplayTimer !== null) stopAutoplay();
+            else startAutoplay();
+          } else if (e.key.toLowerCase() === "f") {
+            flipped = !flipped;
+            updatePlayers();
+            if (currentReplay?.frames[frameIdx]) {
+              const f = currentReplay.frames[frameIdx];
+              renderFen(f.fen, f.from_sq, f.to_sq);
+            }
+          }
+        });
+
+        initBoard();
+        fetch("/data/games-index.json")
+          .then((r) => (r.ok ? r.json() : { games: [] }))
+          .then((data) => {
+            allGames = data.games || [];
+            renderGamesList();
+            if (allGames.length) {
+              openGame(allGames[0]);
+            }
+          })
+          .catch(() => {
+            gamesCountEl.textContent = "Could not load games index.";
+          });
+      })();
+    </script>
+  </body>
+</html>
