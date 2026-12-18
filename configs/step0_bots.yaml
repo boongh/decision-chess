@@ -1,0 +1,88 @@
+# Step 0 local anchor & rank-skew ladder configuration.
+# Bots are ordered from weakest to strongest for banded-ladder pairing.
+# Only `anchor_bot_id` is pinned in the Elo solver; every other bot's Elo
+# is solved freely on the same anchored scale.
+
+anchor_bot_id: sf_anchor_1320
+anchor_elo: 1320.0
+
+bots:
+  - bot_id: uniform_random
+    kind: uniform_random
+    description: "Uniform random legal mover (beta = 0.0 floor)"
+
+  - bot_id: sf_skew_b0.06
+    kind: rank_skew
+    description: "Stockfish depth-5 MultiPV rank skew (exp, beta=0.06)"
+    params:
+      beta: 0.06
+      decay: exp
+      limit:
+        depth: 5
+
+  - bot_id: sf_skew_b0.14
+    kind: rank_skew
+    description: "Stockfish depth-5 MultiPV rank skew (exp, beta=0.14)"
+    params:
+      beta: 0.14
+      decay: exp
+      limit:
+        depth: 5
+
+  - bot_id: sf_skew_b0.28
+    kind: rank_skew
+    description: "Stockfish depth-5 MultiPV rank skew (exp, beta=0.28)"
+    params:
+      beta: 0.28
+      decay: exp
+      limit:
+        depth: 5
+
+  - bot_id: sf_skew_b0.50
+    kind: rank_skew
+    description: "Stockfish depth-5 MultiPV rank skew (exp, beta=0.50)"
+    params:
+      beta: 0.50
+      decay: exp
+      limit:
+        depth: 5
+
+  - bot_id: sf_skew_b0.85
+    kind: rank_skew
+    description: "Stockfish depth-5 MultiPV rank skew (exp, beta=0.85)"
+    params:
+      beta: 0.85
+      decay: exp
+      limit:
+        depth: 5
+
+  - bot_id: sf_skew_b1.40
+    kind: rank_skew
+    description: "Stockfish depth-5 MultiPV rank skew (exp, beta=1.40)"
+    params:
+      beta: 1.40
+      decay: exp
+      limit:
+        depth: 5
+
+  - bot_id: sf_skew_b2.20
+    kind: rank_skew
+    description: "Stockfish depth-5 MultiPV rank skew (exp, beta=2.20)"
+    params:
+      beta: 2.20
+      decay: exp
+      limit:
+        depth: 5
+
+  - bot_id: sf_anchor_1320
+    kind: uci
+    anchor_elo: 1320.0
+    description: "Pinned reference anchor: Stockfish 19 UCI_LimitStrength UCI_Elo=1320"
+    params:
+      uci_options:
+        Threads: 1
+        Hash: 16
+        UCI_LimitStrength: true
+        UCI_Elo: 1320
+      limit:
+        time: 0.05
