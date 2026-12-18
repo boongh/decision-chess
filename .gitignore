@@ -1,0 +1,24 @@
+# Python / uv
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Local binaries (Stockfish, Ordo, etc.)
+.bin/
+
+# Run outputs & SQLite databases
+runs/
+*.db
+*.db-wal
+*.db-shm
+*.pgn
+
+# Secrets / env
+.env
+.env.*
+!.env.example
