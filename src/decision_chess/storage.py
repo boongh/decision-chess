@@ -140,7 +140,7 @@ class BenchmarkStore:
     def existing_game_keys(
         self, stage: str, track: str = "local"
     ) -> set[tuple[str, str, str]]:
-        """Return set of (opening_id, white_id, black_id) already stored."""
+        """Return set of (opening_id, white_id, black_id) already stored for one stage."""
         rows = self._conn.execute(
             """
             SELECT opening_id, white_id, black_id
@@ -150,6 +150,50 @@ class BenchmarkStore:
             (stage, track),
         ).fetchall()
         return {(r["opening_id"], r["white_id"], r["black_id"]) for r in rows}
+
+    def existing_track_game_keys(self, track: str) -> set[tuple[str, str, str]]:
+        """Return set of (opening_id, white_id, black_id) stored across ALL stages for ``track``."""
+        rows = self._conn.execute(
+            """
+            SELECT opening_id, white_id, black_id
+            FROM games
+            WHERE track = ?
+            """,
+            (track,),
+        ).fetchall()
+        return {(r["opening_id"], r["white_id"], r["black_id"]) for r in rows}
+
+    def ply_telemetry_by_bot(self, track: str | None = None) -> dict[str, dict[str, float]]:
+        """Return per-bot ply count, mean latency_ms, and total cost_usd from ``plies``."""
+        if track is None:
+            rows = self._conn.execute(
+                """
+                SELECT bot_id, COUNT(*) AS plies, AVG(latency_ms) AS avg_ms,
+                       SUM(cost_usd) AS total_cost
+                FROM plies
+                GROUP BY bot_id
+                """
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                """
+                SELECT p.bot_id, COUNT(*) AS plies, AVG(p.latency_ms) AS avg_ms,
+                       SUM(p.cost_usd) AS total_cost
+                FROM plies p
+                JOIN games g ON g.game_id = p.game_id
+                WHERE g.track = ?
+                GROUP BY p.bot_id
+                """,
+                (track,),
+            ).fetchall()
+        return {
+            r["bot_id"]: {
+                "plies": float(r["plies"]),
+                "avg_latency_ms": float(r["avg_ms"] or 0.0),
+                "total_cost_usd": float(r["total_cost"] or 0.0),
+            }
+            for r in rows
+        }
 
     def save_game(
         self,
