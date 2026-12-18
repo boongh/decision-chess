@@ -18,8 +18,8 @@ from decision_chess.openings import Opening
 from decision_chess.probes import ProbePosition, summarize_probes
 from decision_chess.rating import SolveResult, solve_elo
 from decision_chess.representations import PRIMARY_TRACK
-from decision_chess.runner import MatchTask, play_game
-from decision_chess.storage import BenchmarkStore, GameRecord, PlyRecord
+from decision_chess.runner import MatchTask, make_game_id, play_game
+from decision_chess.storage import ActiveGameRecord, BenchmarkStore, GameRecord, PlyRecord, utc_now_iso
 
 
 @dataclass(frozen=True, slots=True)
@@ -403,16 +403,52 @@ def run_concurrent_games(
         custom_bot_factory=custom_bot_factory,
     )
 
+    active_lock = threading.Lock()
+    active_store = BenchmarkStore(store.db_path, check_same_thread=False)
+
     def _run_one(
         task: MatchTask,
     ) -> tuple[str, GameRecord | MatchTask, list[PlyRecord] | str]:
+        gid = make_game_id(
+            task.stage, task.track, task.opening_id, task.white_id, task.black_id
+        )
+        started_at = utc_now_iso()
+
+        def _on_ply(
+            game_id: str,
+            board_obj: object,
+            last_uci: str | None,
+            last_san: str | None,
+            ply_count: int,
+        ) -> None:
+            rec = ActiveGameRecord(
+                game_id=game_id,
+                stage=task.stage,
+                track=task.track,
+                white_id=task.white_id,
+                black_id=task.black_id,
+                opening_id=task.opening_id,
+                start_fen=task.start_fen,
+                current_fen=board_obj.fen(),  # type: ignore[attr-defined]
+                last_move_uci=last_uci,
+                last_move_san=last_san,
+                ply_count=ply_count,
+                started_at=started_at,
+                updated_at=utc_now_iso(),
+            )
+            with active_lock:
+                active_store.upsert_active_game(rec)
+
         try:
             white = pool.get(task.white_id)
             black = pool.get(task.black_id)
-            rec, plies = play_game(white, black, task)
+            rec, plies = play_game(white, black, task, on_ply=_on_ply)
             return ("ok", rec, plies)
         except DecisionAPIError as exc:
             return ("err", task, str(exc))
+        finally:
+            with active_lock:
+                active_store.delete_active_game(gid)
 
     completed: list[GameRecord] = []
     errors: list[str] = []
@@ -448,6 +484,7 @@ def run_concurrent_games(
                     break
     finally:
         pool.close_all()
+        active_store.close()
 
     return completed, spent, errors
 

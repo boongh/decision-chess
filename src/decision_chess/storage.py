@@ -61,6 +61,22 @@ CREATE TABLE IF NOT EXISTS step1_probes (
 );
 
 CREATE INDEX IF NOT EXISTS idx_probes_bot_pos ON step1_probes(bot_id, position_id);
+
+CREATE TABLE IF NOT EXISTS active_games (
+    game_id TEXT PRIMARY KEY,
+    stage TEXT NOT NULL,
+    track TEXT NOT NULL,
+    white_id TEXT NOT NULL,
+    black_id TEXT NOT NULL,
+    opening_id TEXT NOT NULL,
+    start_fen TEXT NOT NULL,
+    current_fen TEXT NOT NULL,
+    last_move_uci TEXT,
+    last_move_san TEXT,
+    ply_count INTEGER NOT NULL DEFAULT 0,
+    started_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -114,6 +130,25 @@ class ProbeRecord:
     created_at: str = ""
 
 
+@dataclass(frozen=True, slots=True)
+class ActiveGameRecord:
+    """Live snapshot of a game currently being played."""
+
+    game_id: str
+    stage: str
+    track: str
+    white_id: str
+    black_id: str
+    opening_id: str
+    start_fen: str
+    current_fen: str
+    last_move_uci: str | None = None
+    last_move_san: str | None = None
+    ply_count: int = 0
+    started_at: str = ""
+    updated_at: str = ""
+
+
 def utc_now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -121,10 +156,12 @@ def utc_now_iso() -> str:
 class BenchmarkStore:
     """SQLite persistence layer with crash-resumable game deduplication."""
 
-    def __init__(self, db_path: str | Path) -> None:
+    def __init__(self, db_path: str | Path, *, check_same_thread: bool = True) -> None:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.db_path)
+        self._conn = sqlite3.connect(
+            self.db_path, timeout=10.0, check_same_thread=check_same_thread
+        )
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(SCHEMA_SQL)
 
@@ -292,6 +329,140 @@ class BenchmarkStore:
                 ply_count=r["ply_count"],
                 pgn=r["pgn"],
                 created_at=r["created_at"],
+            )
+            for r in rows
+        ]
+
+    def fetch_game_by_id(self, game_id: str) -> GameRecord | None:
+        row = self._conn.execute(
+            """
+            SELECT game_id, stage, track, white_id, black_id, opening_id,
+                   start_fen, result, termination_reason, ply_count, pgn, created_at
+            FROM games
+            WHERE game_id = ?
+            """,
+            (game_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return GameRecord(
+            game_id=row["game_id"],
+            stage=row["stage"],
+            track=row["track"],
+            white_id=row["white_id"],
+            black_id=row["black_id"],
+            opening_id=row["opening_id"],
+            start_fen=row["start_fen"],
+            result=row["result"],
+            termination_reason=row["termination_reason"],
+            ply_count=row["ply_count"],
+            pgn=row["pgn"],
+            created_at=row["created_at"],
+        )
+
+    def fetch_plies(self, game_id: str) -> list[PlyRecord]:
+        rows = self._conn.execute(
+            """
+            SELECT game_id, ply_index, side, bot_id, fen_before,
+                   chosen_uci, latency_ms, cost_usd, probs_json
+            FROM plies
+            WHERE game_id = ?
+            ORDER BY ply_index ASC
+            """,
+            (game_id,),
+        ).fetchall()
+        return [
+            PlyRecord(
+                game_id=r["game_id"],
+                ply_index=int(r["ply_index"]),
+                side=r["side"],
+                bot_id=r["bot_id"],
+                fen_before=r["fen_before"],
+                chosen_uci=r["chosen_uci"],
+                latency_ms=float(r["latency_ms"]),
+                cost_usd=float(r["cost_usd"]),
+                probs=json.loads(r["probs_json"]) if r["probs_json"] else None,
+            )
+            for r in rows
+        ]
+
+    def upsert_active_game(self, active: ActiveGameRecord) -> None:
+        now = active.updated_at or utc_now_iso()
+        started = active.started_at or now
+        with self._conn:
+            self._conn.execute(
+                """
+                INSERT INTO active_games (
+                    game_id, stage, track, white_id, black_id, opening_id,
+                    start_fen, current_fen, last_move_uci, last_move_san,
+                    ply_count, started_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(game_id) DO UPDATE SET
+                    current_fen = excluded.current_fen,
+                    last_move_uci = excluded.last_move_uci,
+                    last_move_san = excluded.last_move_san,
+                    ply_count = excluded.ply_count,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    active.game_id,
+                    active.stage,
+                    active.track,
+                    active.white_id,
+                    active.black_id,
+                    active.opening_id,
+                    active.start_fen,
+                    active.current_fen,
+                    active.last_move_uci,
+                    active.last_move_san,
+                    active.ply_count,
+                    started,
+                    now,
+                ),
+            )
+
+    def delete_active_game(self, game_id: str) -> None:
+        with self._conn:
+            self._conn.execute("DELETE FROM active_games WHERE game_id = ?", (game_id,))
+
+    def fetch_active_games(self, track: str | None = None) -> list[ActiveGameRecord]:
+        if track is None:
+            rows = self._conn.execute(
+                """
+                SELECT game_id, stage, track, white_id, black_id, opening_id,
+                       start_fen, current_fen, last_move_uci, last_move_san,
+                       ply_count, started_at, updated_at
+                FROM active_games
+                ORDER BY updated_at DESC, started_at DESC
+                """
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                """
+                SELECT game_id, stage, track, white_id, black_id, opening_id,
+                       start_fen, current_fen, last_move_uci, last_move_san,
+                       ply_count, started_at, updated_at
+                FROM active_games
+                WHERE track = ?
+                ORDER BY updated_at DESC, started_at DESC
+                """,
+                (track,),
+            ).fetchall()
+        return [
+            ActiveGameRecord(
+                game_id=r["game_id"],
+                stage=r["stage"],
+                track=r["track"],
+                white_id=r["white_id"],
+                black_id=r["black_id"],
+                opening_id=r["opening_id"],
+                start_fen=r["start_fen"],
+                current_fen=r["current_fen"],
+                last_move_uci=r["last_move_uci"],
+                last_move_san=r["last_move_san"],
+                ply_count=int(r["ply_count"]),
+                started_at=r["started_at"],
+                updated_at=r["updated_at"],
             )
             for r in rows
         ]

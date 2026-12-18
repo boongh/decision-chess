@@ -77,6 +77,8 @@ def play_game(
     white: BotAdapter,
     black: BotAdapter,
     task: MatchTask,
+    *,
+    on_ply: Callable[[str, chess.Board, str | None, str | None, int], None] | None = None,
 ) -> tuple[GameRecord, list[PlyRecord]]:
     """Play a single chess game from ``task.start_fen`` with FIDE draw rules + ply cap."""
     game_id = make_game_id(
@@ -96,6 +98,8 @@ def play_game(
 
     plies: list[PlyRecord] = []
     ply_index = 0
+    if on_ply is not None:
+        on_ply(game_id, board, None, None, 0)
     outcome = board.outcome(claim_draw=True)
 
     while outcome is None and ply_index < task.max_plies:
@@ -117,6 +121,7 @@ def play_game(
                 f"in game {game_id} at ply {ply_index} (FEN: {fen_before})"
             )
 
+        move_san = board.san(res.move)
         board.push(res.move)
         node = node.add_variation(res.move)
 
@@ -136,6 +141,8 @@ def play_game(
             )
 
         ply_index += 1
+        if on_ply is not None:
+            on_ply(game_id, board, res.move.uci(), move_san, ply_index)
         outcome = board.outcome(claim_draw=True)
 
     hit_ply_cap = outcome is None and ply_index >= task.max_plies
