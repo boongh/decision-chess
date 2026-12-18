@@ -17,8 +17,15 @@ runs/
 *.db-wal
 *.db-shm
 *.pgn
+!web/public/games/*.pgn
 
 # Secrets / env
 .env
 .env.*
 !.env.example
+
+# Astro / Cloudflare Workers web build artifacts
+web/node_modules/
+web/dist/
+web/.astro/
+web/.wrangler/
