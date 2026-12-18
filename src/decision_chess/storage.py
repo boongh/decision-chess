@@ -97,6 +97,23 @@ class PlyRecord:
     probs: dict[str, float] | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class ProbeRecord:
+    """Single-move Step 1 probe result row."""
+
+    probe_id: str
+    track: str
+    bot_id: str
+    position_id: str
+    shuffle_seed: int
+    chosen_uci: str
+    win_pct_drop: float | None
+    latency_ms: float
+    cost_usd: float = 0.0
+    probs: dict[str, float] | None = None
+    created_at: str = ""
+
+
 def utc_now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -230,6 +247,92 @@ class BenchmarkStore:
                 termination_reason=r["termination_reason"],
                 ply_count=r["ply_count"],
                 pgn=r["pgn"],
+                created_at=r["created_at"],
+            )
+            for r in rows
+        ]
+
+    def existing_probe_keys(self, track: str) -> set[tuple[str, str, int]]:
+        """Return set of (bot_id, position_id, shuffle_seed) already stored for ``track``."""
+        rows = self._conn.execute(
+            """
+            SELECT bot_id, position_id, shuffle_seed
+            FROM step1_probes
+            WHERE track = ?
+            """,
+            (track,),
+        ).fetchall()
+        return {(r["bot_id"], r["position_id"], int(r["shuffle_seed"])) for r in rows}
+
+    def save_probe(self, probe: ProbeRecord) -> None:
+        created_at = probe.created_at or utc_now_iso()
+        with self._conn:
+            self._conn.execute(
+                """
+                INSERT OR REPLACE INTO step1_probes (
+                    probe_id, track, bot_id, position_id, shuffle_seed,
+                    chosen_uci, win_pct_drop, probs_json, latency_ms,
+                    cost_usd, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    probe.probe_id,
+                    probe.track,
+                    probe.bot_id,
+                    probe.position_id,
+                    probe.shuffle_seed,
+                    probe.chosen_uci,
+                    probe.win_pct_drop,
+                    json.dumps(probe.probs) if probe.probs is not None else None,
+                    probe.latency_ms,
+                    probe.cost_usd,
+                    created_at,
+                ),
+            )
+
+    def fetch_probes(
+        self,
+        *,
+        track: str | None = None,
+        bot_ids: Iterable[str] | None = None,
+    ) -> list[ProbeRecord]:
+        clauses: list[str] = []
+        params: list[object] = []
+        if track is not None:
+            clauses.append("track = ?")
+            params.append(track)
+        if bot_ids is not None:
+            bids = list(bot_ids)
+            if not bids:
+                return []
+            placeholders = ",".join("?" for _ in bids)
+            clauses.append(f"bot_id IN ({placeholders})")
+            params.extend(bids)
+
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self._conn.execute(
+            f"""
+            SELECT probe_id, track, bot_id, position_id, shuffle_seed,
+                   chosen_uci, win_pct_drop, probs_json, latency_ms,
+                   cost_usd, created_at
+            FROM step1_probes
+            {where}
+            ORDER BY bot_id ASC, position_id ASC, shuffle_seed ASC
+            """,
+            params,
+        ).fetchall()
+        return [
+            ProbeRecord(
+                probe_id=r["probe_id"],
+                track=r["track"],
+                bot_id=r["bot_id"],
+                position_id=r["position_id"],
+                shuffle_seed=int(r["shuffle_seed"]),
+                chosen_uci=r["chosen_uci"],
+                win_pct_drop=float(r["win_pct_drop"]) if r["win_pct_drop"] is not None else None,
+                latency_ms=float(r["latency_ms"]),
+                cost_usd=float(r["cost_usd"]),
+                probs=json.loads(r["probs_json"]) if r["probs_json"] else None,
                 created_at=r["created_at"],
             )
             for r in rows
