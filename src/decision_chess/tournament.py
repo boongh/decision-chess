@@ -195,34 +195,93 @@ def pick_adaptive_matchups(
     min_games_per_model: int,
     max_games_per_model: int,
 ) -> list[tuple[str, str]]:
-    """Select high-Fisher-information pairings for models needing tighter Elo CIs."""
+    """Select high-Fisher-information pairings for models needing tighter Elo CIs.
+
+    If a model is undefeated (100% score) or winless (0% score) against all anchors
+    played so far, force a bracketing match against a stronger/weaker anchor rather
+    than letting an unanchored peer cluster float to extreme Elo.
+    """
     by_id = {r.bot_id: r for r in solve_result.ratings}
+    anchor_set = set(anchor_ids)
+    sorted_anchors = sorted(
+        [aid for aid in anchor_ids if aid in by_id], key=lambda a: by_id[a].elo
+    )
+
     pair_counts: Counter[tuple[str, str]] = Counter()
+    # Track each model's record specifically against local anchors for bracketing.
+    anchor_stats: dict[str, list[float]] = {m: [0.0, 0.0] for m in model_ids}  # [score, games]
+    highest_beaten_anchor: dict[str, float] = {}
+    lowest_lost_anchor: dict[str, float] = {}
+
     for p in solve_result.pair_summaries:
         a, b = sorted((p.bot_a, p.bot_b))
         pair_counts[(a, b)] = p.games
 
-    # Prioritize models with extreme scores (0%/100%) or widest SE.
-    candidates: list[tuple[float, str]] = []
+        for m_id, opp_id, m_wins, draws, opp_wins in (
+            (p.bot_a, p.bot_b, p.a_wins, p.draws, p.b_wins),
+            (p.bot_b, p.bot_a, p.b_wins, p.draws, p.a_wins),
+        ):
+            if m_id in anchor_stats and opp_id in anchor_set:
+                anchor_stats[m_id][0] += m_wins + 0.5 * draws
+                anchor_stats[m_id][1] += p.games
+                opp_elo = by_id[opp_id].elo
+                if m_wins > 0:
+                    highest_beaten_anchor[m_id] = max(
+                        highest_beaten_anchor.get(m_id, -1e9), opp_elo
+                    )
+                if opp_wins > 0:
+                    lowest_lost_anchor[m_id] = min(
+                        lowest_lost_anchor.get(m_id, 1e9), opp_elo
+                    )
+
+    # Prioritize models with unbracketed anchor records, extreme scores, or widest SE.
+    candidates: list[tuple[float, str, str | None]] = []
     for mid in model_ids:
         r = by_id.get(mid)
-        if r is None:
+        if r is None or r.games >= max_games_per_model:
             continue
-        if r.games >= max_games_per_model:
-            continue
-        extreme = r.score_pct <= 2.0 or r.score_pct >= 98.0
+
+        a_score, a_games = anchor_stats[mid]
+        unbounded_high = a_games > 0 and a_score >= a_games - 1e-9
+        unbounded_low = a_games > 0 and a_score <= 1e-9
+        forced_anchor: str | None = None
+
+        if unbounded_high and sorted_anchors:
+            hi = highest_beaten_anchor.get(mid, sorted_anchors[0] and by_id[sorted_anchors[0]].elo)
+            higher = [aid for aid in sorted_anchors if by_id[aid].elo > hi + 20.0]
+            if higher:
+                # Jump ~2 rungs up (binary-search style) to bracket quickly.
+                forced_anchor = higher[min(1, len(higher) - 1)]
+        elif unbounded_low and sorted_anchors:
+            lo = lowest_lost_anchor.get(mid, by_id[sorted_anchors[-1]].elo)
+            lower = [aid for aid in sorted_anchors if by_id[aid].elo < lo - 20.0]
+            if lower:
+                forced_anchor = lower[max(0, len(lower) - 2)]
+
+        extreme = unbounded_high or unbounded_low or r.score_pct <= 2.0 or r.score_pct >= 98.0
         needs_more = extreme or r.games < min_games_per_model or r.se > target_se
         if not needs_more:
             continue
-        urgency = (1000.0 if extreme else 0.0) + r.se + max(0, min_games_per_model - r.games) * 10.0
-        candidates.append((urgency, mid))
+        urgency = (
+            (1000.0 if extreme else 0.0)
+            + r.se
+            + max(0, min_games_per_model - r.games) * 10.0
+        )
+        candidates.append((urgency, mid, forced_anchor))
 
     candidates.sort(reverse=True)
     pool = [bid for bid in [*anchor_ids, *model_ids] if bid in by_id]
     chosen_pairs: list[tuple[str, str]] = []
     scheduled_set: set[tuple[str, str]] = set()
 
-    for _, mid in candidates:
+    for _, mid, forced_anchor in candidates:
+        if forced_anchor is not None:
+            pair_key = tuple(sorted((mid, forced_anchor)))
+            if pair_key not in scheduled_set:
+                scheduled_set.add(pair_key)
+                chosen_pairs.append((mid, forced_anchor))
+                continue
+
         r_m = by_id[mid]
         best_opp: str | None = None
         best_score = -1.0
@@ -232,12 +291,10 @@ def pick_adaptive_matchups(
             key = tuple(sorted((mid, opp)))
             if key in scheduled_set:
                 continue
-            # Respect max_games_per_model if opponent is also a decision model.
             if opp in model_ids and by_id[opp].games >= max_games_per_model:
                 continue
 
             info = fisher_info(r_m.elo, by_id[opp].elo)
-            # Mild diversity penalty prevents grinding only one opponent repeatedly.
             n_prev = pair_counts[key]
             peer_bonus = 1.15 if opp in model_ids else 1.0
             score = peer_bonus * info / (1.0 + 0.25 * n_prev)
