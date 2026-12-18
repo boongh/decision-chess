@@ -234,7 +234,7 @@ def run_probe_suite(
                     shuffler = random.Random(
                         int.from_bytes(
                             hashlib.blake2b(
-                                f"{probe.position_id}|{s_seed}".encode("utf-8"),
+                                f"{probe.position_id}|{s_seed}".encode(),
                                 digest_size=8,
                             ).digest(),
                             "big",
@@ -245,7 +245,7 @@ def run_probe_suite(
                     move_rng = random.Random(
                         int.from_bytes(
                             hashlib.blake2b(
-                                f"{bot.bot_id}|{probe.position_id}|{s_seed}".encode("utf-8"),
+                                f"{bot.bot_id}|{probe.position_id}|{s_seed}".encode(),
                                 digest_size=8,
                             ).digest(),
                             "big",
