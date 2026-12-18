@@ -19,7 +19,13 @@ from decision_chess.probes import ProbePosition, summarize_probes
 from decision_chess.rating import SolveResult, solve_elo
 from decision_chess.representations import PRIMARY_TRACK
 from decision_chess.runner import MatchTask, make_game_id, play_game
-from decision_chess.storage import ActiveGameRecord, BenchmarkStore, GameRecord, PlyRecord, utc_now_iso
+from decision_chess.storage import (
+    ActiveGameRecord,
+    BenchmarkStore,
+    GameRecord,
+    PlyRecord,
+    utc_now_iso,
+)
 
 
 @dataclass(frozen=True, slots=True)

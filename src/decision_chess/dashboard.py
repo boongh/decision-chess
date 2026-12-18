@@ -469,7 +469,7 @@ def create_dashboard_server(
             self.end_headers()
             self.wfile.write(html_bytes)
 
-        def do_GET(self) -> None:  # noqa: N802
+        def do_GET(self) -> None:
             parsed = urlparse(self.path)
             path = parsed.path
             qs = parse_qs(parsed.query)
