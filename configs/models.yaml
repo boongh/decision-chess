@@ -104,9 +104,10 @@ models:
     slug: "cloudflare/clef-2"
     tier: frontier
     free: false
+    enabled: false
     input_price_per_m: 0.24
     modalities: [text, image]
-    notes: "Cloudflare Clef 2 (Qwen4 MoE multimodal)"
+    notes: "Disabled for future runs (high cost/performance ratio; Step 1 data retained)"
 
   # --- Tier 2: Mid-Tier, Open-Weight & Enterprise ---
   - bot_id: nemotron_3_5_8b
@@ -145,9 +146,10 @@ models:
     slug: "levanto/sage2"
     tier: mid
     free: false
+    enabled: false
     input_price_per_m: 0.10
     modalities: [text]
-    notes: "Levanto Sage 2"
+    notes: "Disabled: returns {'type': 'refusal'} on chess decision queries"
 
   # --- Tier 3: Budget & Ultra-Fast ---
   - bot_id: drex_max
