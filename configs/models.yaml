@@ -35,20 +35,21 @@ models:
 
   - bot_id: parallel_decisions_fast
     slug: "parallel/decisions-fast"
-    tier: free
-    free: true
+    tier: budget
+    free: false
     input_price_per_m: 0.0
     modalities: [text]
-    notes: "Parallel Decisions Fast free tier (32K ctx, rate-limited)"
+    notes: "Parallel Decisions Fast ($0/M tokens, but bills $0.001/request flat fee; 32K ctx)"
 
   - bot_id: raven_1_free
     slug: "langchain/raven-1:free"
     tier: free
     free: true
+    enabled: false
     input_price_per_m: 0.0
     modalities: [text]
     state_format: messages
-    notes: "LangChain Raven 1 free tier (expects messages trajectory state)"
+    notes: "Disabled: hard 16-option maximum on choice criteria (HTTP 422 on chess positions)"
 
   - bot_id: lingdt_decision_fast_free
     slug: "antdigital/lingdt-decision-fast-1.0:free"

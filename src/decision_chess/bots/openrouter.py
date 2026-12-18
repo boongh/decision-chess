@@ -195,9 +195,8 @@ class OpenRouterDecisionsClient:
             latency_ms = (time.perf_counter() - t0) * 1000.0
 
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < self.max_retries:
-                retry_after = resp.headers.get("Retry-After")
-                delay = float(retry_after) if retry_after and retry_after.isdigit() else 2.0**attempt
-                time.sleep(min(delay, 12.0))
+                delay = self._compute_retry_delay(resp, attempt)
+                time.sleep(delay)
                 continue
 
             if resp.status_code >= 400:
@@ -216,6 +215,38 @@ class OpenRouterDecisionsClient:
             )
 
         raise DecisionAPIError(f"Exhausted retries calling {model}: {last_err}")
+
+    @staticmethod
+    def _compute_retry_delay(resp: httpx.Response, attempt: int) -> float:
+        retry_after = resp.headers.get("Retry-After")
+        if retry_after:
+            try:
+                return max(0.0, min(float(retry_after), 65.0))
+            except ValueError:
+                pass
+
+        # OpenRouter free-tier 429s expose X-RateLimit-Reset (epoch ms) in headers or JSON metadata.
+        reset_raw = resp.headers.get("X-RateLimit-Reset")
+        if reset_raw is None and resp.status_code == 429:
+            try:
+                meta_headers = (
+                    resp.json().get("error", {}).get("metadata", {}).get("headers", {})
+                )
+                reset_raw = meta_headers.get("X-RateLimit-Reset")
+            except ValueError:
+                reset_raw = None
+
+        if reset_raw is not None:
+            try:
+                reset_val = float(reset_raw)
+                reset_epoch_s = reset_val / 1000.0 if reset_val > 1e11 else reset_val
+                wait_s = reset_epoch_s - time.time() + 1.0
+                if 0.0 < wait_s <= 65.0:
+                    return wait_s
+            except ValueError:
+                pass
+
+        return min(2.0**attempt, 16.0)
 
     @staticmethod
     def _parse_choice_response(
