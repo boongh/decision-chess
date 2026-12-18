@@ -194,3 +194,32 @@ def test_stockfish_uci_and_rank_skew_live() -> None:
         assert rec.ply_count > 0
         assert rec.result in ("1-0", "0-1", "1/2-1/2")
         assert any(p.probs is not None for p in plies if p.bot_id == "sf_skew_b0.50")
+
+
+@pytest.mark.skipif(not STOCKFISH_BIN.exists(), reason="Local .bin/stockfish not installed")
+def test_multiprocess_worker_shutdown_clean(tmp_path: Path) -> None:
+    specs = [
+        BotSpec(bot_id="uniform_random", kind="uniform_random"),
+        BotSpec(
+            bot_id="sf_skew_b0.50",
+            kind="rank_skew",
+            params={"beta": 0.50, "limit": {"depth": 2}},
+        ),
+    ]
+    tasks = [
+        MatchTask(
+            stage="step0_anchor",
+            track="local",
+            opening_id=f"op_{i:04d}",
+            start_fen=chess.STARTING_FEN,
+            white_id="sf_skew_b0.50",
+            black_id="uniform_random",
+            max_plies=16,
+            seed=i,
+        )
+        for i in range(4)
+    ]
+    with BenchmarkStore(tmp_path / "mp.db") as store:
+        recs = run_match_tasks(tasks, specs, STOCKFISH_BIN, store, workers=2)
+        assert len(recs) == 4
+        assert len(store.fetch_games()) == 4
