@@ -438,11 +438,15 @@ class DashboardDataProvider:
         }
 
 
+class _ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+
 def create_dashboard_server(
     provider: DashboardDataProvider,
     *,
     host: str = "127.0.0.1",
-    port: int = 8765,
+    port: int = 5678,
 ) -> ThreadingHTTPServer:
     """Create a local multi-threaded HTTP server serving the live dashboard."""
     html_path = STATIC_DIR / "dashboard.html"
@@ -519,4 +523,4 @@ def create_dashboard_server(
 
             self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
 
-    return ThreadingHTTPServer((host, port), Handler)
+    return _ReusableThreadingHTTPServer((host, port), Handler)

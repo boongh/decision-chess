@@ -647,7 +647,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dash.add_argument("--local-config", type=Path, default=DEFAULT_CONFIG)
     p_dash.add_argument("--probes", type=Path, default=DEFAULT_PROBES)
     p_dash.add_argument("--host", type=str, default="127.0.0.1")
-    p_dash.add_argument("--port", type=int, default=8765)
+    p_dash.add_argument("--port", type=int, default=5678)
     p_dash.set_defaults(func=_cmd_dashboard)
 
     return parser
