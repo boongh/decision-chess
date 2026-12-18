@@ -626,10 +626,11 @@
 
     .chessboard {
       inline-size: 100%;
-      aspect-ratio: 1;
+      max-inline-size: 460px;
+      aspect-ratio: 1 / 1;
       display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
       border-radius: 8px;
       overflow: clip;
       border: 2px solid var(--border);
@@ -638,6 +639,10 @@
 
     .square {
       position: relative;
+      aspect-ratio: 1 / 1;
+      min-inline-size: 0;
+      min-block-size: 0;
+      overflow: clip;
       display: grid;
       place-items: center;
       background: var(--sq-light);
