@@ -1,0 +1,15 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "microsoft_decision_1_1"]
+[Black "mammoth_1"]
+[Result "1-0"]
+[Opening "op_0063"]
+[SetUp "1"]
+[FEN "r1bqk2r/pppp1ppp/2n2n2/4P3/1bB1P3/8/PPP2PPP/RNBQK1NR w KQkq - 1 5"]
+[Termination "checkmate"]
+
+5. c3 Nxe5 6. cxb4 Nxc4 7. Nc3 Nxb2 8. Bxb2 Nxe4 9. Nxe4 d5 10. Qxd5 Qxd5 11.
+Nd6+ cxd6 12. Nf3 Qe5+ 13. Nxe5 dxe5 14. Bxe5 O-O 15. O-O Re8 16. Bd4 Be6 17.
+Rad1 Rad8 18. Rfe1 Rxd4 19. Rxd4 Bxa2 20. Rxe8# 1-0

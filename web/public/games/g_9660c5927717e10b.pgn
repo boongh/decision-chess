@@ -1,0 +1,21 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "drex_max"]
+[Black "drex_max_v2"]
+[Result "1/2-1/2"]
+[Opening "op_0057"]
+[SetUp "1"]
+[FEN "rnbqk2r/pp1pppbp/5np1/2p5/2P5/4PN1P/PP1P1PP1/RNBQKB1R w KQkq - 0 5"]
+[Termination "threefold_repetition"]
+
+5. e4 O-O 6. d3 e6 7. Be2 e5 8. O-O d6 9. Nbd2 d5 10. exd5 e4 11. dxe4 Nbd7 12.
+g3 b6 13. Re1 h6 14. a3 Nxd5 15. cxd5 Nf6 16. Bd3 Nxd5 17. exd5 c4 18. Bxc4 Bb7
+19. a4 Bxd5 20. Bxd5 Qxd5 21. Nb3 Qxd1 22. Rxd1 f5 23. Bd2 Rfd8 24. Rdc1 Rxd2
+25. Nfxd2 Bxb2 26. f3 Bxc1 27. Rxc1 Rc8 28. Rxc8+ Kg7 29. Rc7+ Kf8 30. Rxa7 Kg8
+31. Kg2 Kf8 32. Rf7+ Kxf7 33. a5 bxa5 34. Nxa5 f4 35. gxf4 Kf6 36. Ne4+ Kf7 37.
+Kg3 Kf8 38. Kg4 h5+ 39. Kg3 h4+ 40. Kxh4 g5+ 41. fxg5 Kf7 42. g6+ Kxg6 43. f4
+Kg7 44. f5 Kh6 45. f6 Kh7 46. f7 Kh8 47. f8=Q+ Kh7 48. Nf6+ Kg6 49. Qe8+ Kxf6
+50. Qf8+ Ke5 51. Qb8+ Ke6 52. Nc4 Kf5 53. Ne3+ Kf6 54. Ng4+ Kf5 55. Nh6+ Kf6
+56. Ng4+ Kf7 57. Ne5+ Kf6 1/2-1/2

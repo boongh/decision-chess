@@ -1,0 +1,14 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "gemini_decision_2"]
+[Black "liquid_d1_3_ultra"]
+[Result "1/2-1/2"]
+[Opening "op_0097"]
+[SetUp "1"]
+[FEN "rnbqk2r/ppp1bppp/4pn2/3p4/2PP4/5NP1/PP2PP1P/RNBQKB1R w KQkq - 1 5"]
+[Termination "threefold_repetition"]
+
+5. Bg2 dxc4 6. Qa4+ b5 7. Qxb5+ c6 8. Qxc4 Bb4+ 9. Qxb4 Na6 10. Qa4 Bd7 11.
+Qxa6 Bc8 12. Qxc6+ Bd7 13. Qa6 Bc8 14. Qc6+ Bd7 15. Qa6 Bc8 1/2-1/2

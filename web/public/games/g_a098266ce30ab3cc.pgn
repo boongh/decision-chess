@@ -1,0 +1,17 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "mammoth_1"]
+[Black "gemini_decision_2"]
+[Result "0-1"]
+[Opening "op_0107"]
+[SetUp "1"]
+[FEN "rnbqkb1r/p1pp1pp1/1p2pn1p/8/2PP4/P5P1/1P2PP1P/RNBQKBNR w KQkq - 0 5"]
+[Termination "checkmate"]
+
+5. e4 Nxe4 6. Nc3 Nxc3 7. bxc3 Bb7 8. Nf3 c5 9. dxc5 Bxc5 10. Bg2 O-O 11. O-O
+Be7 12. Bb2 Nc6 13. c5 Bxc5 14. Ne5 Nxe5 15. Bxb7 Rb8 16. Rb1 Rxb7 17. Re1 Nc4
+18. Bc1 Bxa3 19. Bxa3 Nxa3 20. Ra1 Nc4 21. Rxa7 Rxa7 22. Qc2 Qa8 23. Qe4 Qxe4
+24. Rxe4 Nd6 25. Rb4 Rb8 26. Rxb6 Rxb6 27. Kg2 Ne4 28. Kf3 Nxc3 29. Ke3 Nd5+
+30. Kd4 Ra4+ 31. Ke5 d6# 0-1

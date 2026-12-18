@@ -1,0 +1,21 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "sf_skew_b0.10"]
+[Black "microsoft_decision_1_1"]
+[Result "0-1"]
+[Opening "op_0009"]
+[SetUp "1"]
+[FEN "rnbqkb1r/pp3ppp/3p1n2/2p1p3/4P3/2PB3P/PP1P1PP1/RNBQK1NR w KQkq - 0 5"]
+[Termination "checkmate"]
+
+5. Bc2 Nc6 6. Ne2 Nxe4 7. O-O Nd4 8. Ba4+ b5 9. Na3 Nb3 10. Bxb3 Nxc3 11. bxc3
+c4 12. Ng3 cxb3 13. Nxb5 bxa2 14. Re1 Ba6 15. Qc2 Bxb5 16. Qxa2 Ba4 17. f4 Bb3
+18. Rxe5+ dxe5 19. Nf1 Ba4 20. Qb2 Ba3 21. Nh2 Bxb2 22. Kh1 Bxa1 23. Bb2 Bxb2
+24. fxe5 O-O 25. Ng4 Bxc3 26. d3 Qxd3 27. h4 Qb1+ 28. Kh2 Qh1+ 29. Kxh1 Bxe5
+30. Kg1 Bd4+ 31. Kh2 Be5+ 32. g3 Bxg3+ 33. Kg1 Bxh4 34. Kh1 Bc6+ 35. Kh2 Bg3+
+36. Kxg3 f5 37. Kh2 fxg4 38. Kg3 Rf3+ 39. Kh2 Rf2+ 40. Kg3 Rf3+ 41. Kh4 Rh3+
+42. Kg5 Rh5+ 43. Kxg4 Rg5+ 44. Kh4 Rg4+ 45. Kh3 Rg3+ 46. Kh4 Rg4+ 47. Kxg4 h5+
+48. Kh4 g5+ 49. Kxh5 Kf7 50. Kh6 Kf6 51. Kh5 Kf5 52. Kh6 Kg4 53. Kh7 Be4+ 54.
+Kg7 Kf5 55. Kh6 g4 56. Kh5 Rh8# 0-1

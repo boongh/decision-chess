@@ -1,0 +1,20 @@
+[Event "decision-chess:step3_refine:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "jev_1_16"]
+[Black "sf_skew_b0.10"]
+[Result "1/2-1/2"]
+[Opening "op_0102"]
+[SetUp "1"]
+[FEN "r1bqkb1r/pp1pppp1/2n2n1p/2p5/2P5/2N3PP/PP1PPP2/R1BQKBNR w KQkq - 1 5"]
+[Termination "threefold_repetition"]
+
+5. d4 Rb8 6. dxc5 e5 7. Qxd7+ Bxd7 8. e4 Na5 9. Nd5 Bc8 10. Nxf6+ gxf6 11. Bxh6
+Qd7 12. Bxf8 Qb5 13. cxb5 Rg8 14. O-O-O Bd7 15. Rxd7 Rg4 16. Rd8+ Kxd8 17. Be7+
+Kc7 18. Bd6+ Kc8 19. Bxe5 Rf4 20. gxf4 Nb3+ 21. axb3 fxe5 22. fxe5 Kd7 23. e6+
+Kc7 24. exf7 Rc8 25. f8=Q a6 26. Qxc8+ Kxc8 27. bxa6 Kb8 28. a7+ Ka8 29. c6 b5
+30. c7 Kxa7 31. c8=Q Kb6 32. Qc7+ Kxc7 33. b4 Kb7 34. Bxb5 Kc7 35. Bc6 Kb6 36.
+b5 Ka7 37. b6+ Ka6 38. Bb7+ Ka5 39. b4+ Ka4 40. Bc6+ Kxb4 41. Kd2 Kc4 42. Bd5+
+Kc5 43. b7 Kb4 44. b8=Q+ Ka5 45. Qa8+ Kb5 46. Qb8+ Ka5 47. Qa8+ Kb6 48. Qb8+
+1/2-1/2

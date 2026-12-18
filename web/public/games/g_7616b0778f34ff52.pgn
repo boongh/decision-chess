@@ -1,0 +1,23 @@
+[Event "decision-chess:step3_refine:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "jev_1_16"]
+[Black "sf_skew_b0.10"]
+[Result "1-0"]
+[Opening "op_0072"]
+[SetUp "1"]
+[FEN "rnbqkb1r/ppp2ppp/4pn2/8/2pP4/2N2N2/PP2PPPP/R1BQKB1R w KQkq - 2 5"]
+[Termination "checkmate"]
+
+5. d5 e5 6. Nxe5 Bc5 7. Nxc4 Be7 8. Nd6+ cxd6 9. e4 a6 10. Nb5 Nbd7 11. Nxd6+
+Bxd6 12. Bg5 Bc5 13. Bxf6 Qxf6 14. e5 Qf4 15. Qd4 Qxd4 16. Rd1 Ke7 17. Rxd4
+Nxe5 18. d6+ Ke8 19. d7+ Kd8 20. dxc8=Q+ Kxc8 21. Rd8+ Kc7 22. Rxh8 Ra7 23.
+Rxh7 Ng4 24. Rxg7 Be7 25. Rxf7 Kd8 26. Rf8+ Kc7 27. Ra8 Rxa8 28. Bxa6 Re8 29.
+Bxb7 Kd7 30. O-O Rb8 31. Rd1+ Kc7 32. Rd7+ Kxd7 33. Bc8+ Rxc8 34. Kh1 Kd8 35.
+g3 Rb8 36. Kg2 Bc5 37. Kf3 Nh6 38. Ke4 Rb6 39. Kd5 Bd6 40. Ke4 Ng4 41. Kd5 Nxf2
+42. Kd4 Bc7 43. Kd5 Bd6 44. Kc4 Bxg3 45. Kd5 Rxb2 46. hxg3 Re2 47. Kc6 Re1 48.
+Kc5 Rf1 49. Kc6 Re1 50. Kb7 Nd1 51. g4 Re4 52. g5 Re5 53. g6 Re4 54. g7 Rb4+
+55. Kc6 Rc4+ 56. Kb6 Ne3 57. g8=Q+ Kd7 58. Qxc4 Nc2 59. Qc8+ Kxc8 60. Kb5 Na1
+61. Kc6 Kb8 62. Kb6 Ka8 63. Kc7 Nb3 64. axb3 Ka7 65. b4 Ka8 66. b5 Ka7 67. b6+
+Ka8 68. b7+ Ka7 69. b8=Q+ Ka6 70. Qb6# 1-0

@@ -1,0 +1,14 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "sf_skew_b0.05"]
+[Black "liquid_d1_3"]
+[Result "0-1"]
+[Opening "op_0057"]
+[SetUp "1"]
+[FEN "rnbqk2r/pp1pppbp/5np1/2p5/2P5/4PN1P/PP1P1PP1/RNBQKB1R w KQkq - 0 5"]
+[Termination "checkmate"]
+
+5. Be2 Ne4 6. g4 Nxd2 7. Kxd2 Qa5+ 8. Kd3 Qa3+ 9. Ke4 f5+ 10. Kd5 e6+ 11. Kd6
+Qa6+ 12. Kxc5 Qb6# 0-1

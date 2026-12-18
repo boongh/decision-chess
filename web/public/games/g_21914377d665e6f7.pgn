@@ -1,0 +1,24 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "uniform_random"]
+[Black "gpt6_luna_decisions"]
+[Result "1/2-1/2"]
+[Opening "op_0026"]
+[SetUp "1"]
+[FEN "rnbqkb1r/p1pp1p1p/1p2pnp1/8/2P5/1P2PN2/P2P1PPP/RNBQKB1R w KQkq - 0 5"]
+[Termination "insufficient_material"]
+
+5. h3 d5 6. Nh4 Nc6 7. Na3 Ne5 8. e4 Nxe4 9. g3 Nf3+ 10. Ke2 Nexd2 11. Nxf3
+Nxf3 12. Rh2 Ne5 13. Qd3 d4 14. f3 Nxc4 15. f4 Ne5 16. Bb2 Nxd3 17. f5 Nf4+ 18.
+gxf4 d3+ 19. Kd2 c6 20. Nc2 dxc2+ 21. Ke2 c5 22. Rg2 b5 23. fxe6 c1=Q 24. Bxc1
+f5 25. Rg4 Qf6 26. Kf2 Qh4+ 27. Rg3 Qxg3+ 28. Kxg3 Bxe6 29. Bd2 c4 30. Bg2 Bd6
+31. Bc1 Bxf4+ 32. Kf2 Bg3+ 33. Kf3 Bd5+ 34. Kxg3 h5 35. Kh4 g5+ 36. Kxg5 b4 37.
+bxc4 Be4 38. a3 f4 39. h4 Rd8 40. Kf6 Rd6+ 41. Kg5 Rd5+ 42. Kf6 Rf5+ 43. Kg7
+Rhf8 44. Bxf4 Rxf4 45. Rd1 Ke7 46. Rd4 R4f7+ 47. Kh6 Rf6+ 48. Kxh5 Rc6 49. Bxe4
+Rxc4 50. Kg5 Rxd4 51. Bd3 Rxh4 52. Kxh4 Kf6 53. Ba6 Rf7 54. axb4 Rh7+ 55. Kg3
+Ke6 56. Bb7 Rxb7 57. Kh3 Rb6 58. Kg3 Rxb4 59. Kf3 Rb3+ 60. Kg4 Rb4+ 61. Kg3 Rb8
+62. Kf2 Rf8+ 63. Kg2 Rg8+ 64. Kh1 Ke7 65. Kh2 Kf7 66. Kh3 Rg3+ 67. Kh4 Rg4+ 68.
+Kh5 Rg5+ 69. Kh6 Rh5+ 70. Kxh5 a6 71. Kg5 a5 72. Kg4 a4 73. Kg3 Kf6 74. Kh3 a3
+75. Kh4 a2 76. Kg3 a1=Q 77. Kh3 Qh1+ 78. Kg4 Qh4+ 79. Kxh4 1/2-1/2

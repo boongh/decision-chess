@@ -1,0 +1,21 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "lingdt_decision_fast_free"]
+[Black "sf_skew_b0.05"]
+[Result "1/2-1/2"]
+[Opening "op_0015"]
+[SetUp "1"]
+[FEN "rnb1kb1r/pp2pppp/1qp2n2/3p4/3P1B2/P7/1PPNPPPP/R2QKBNR w KQkq - 1 5"]
+[Termination "threefold_repetition"]
+
+5. e4 Na6 6. Bb5 Bg4 7. Bf1 Qa5 8. Bb5 Bxd1 9. Bf1 Nb4 10. Bg5 e5 11. Bf4 Rg8
+12. Bg5 Rc8 13. Bf4 Bd6 14. Bg5 Rh8 15. Bxf6 Nxc2+ 16. Kxd1 Qb6 17. Bg5 Kd7 18.
+Bf4 Bf8 19. Bg5 Bxa3 20. Bf4 Bf8 21. Bg5 Qxd4 22. Bf6 Qxe4 23. Nxe4 b6 24. Nc5+
+bxc5 25. Bg5 f5 26. Ra5 Ne3+ 27. Ke2 Rc7 28. Bf4 g5 29. Rb5 gxf4 30. Rb8 Nc4
+31. Ke1 Ke6 32. Re8+ Kd7 33. Rb8 e4 34. Ra8 Ne5 35. Rb8 h6 36. Ra8 Nd3+ 37. Kd1
+Bg7 38. Rd8+ Ke7 39. Ra8 Rd8 40. Rc8 f3 41. Ra8 Nxf2+ 42. Kc1 Bxb2+ 43. Kb1 Bd4
+44. Rc8 Nxh1 45. Ra8 Kd7 46. Rc8 fxg2 47. Rxd8+ Ke6 48. Rh8 Bxh8 49. Bb5 Rf7
+50. Nf3 g1=N 51. Ng5+ hxg5 52. Bf1 Ke7 53. Bb5 Be5 54. Bf1 Nh3 55. Bb5 Ng1 56.
+Kc1 Nf2 57. Kb1 1/2-1/2

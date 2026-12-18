@@ -1,0 +1,14 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "gemini_decision_2"]
+[Black "mammoth_1"]
+[Result "1-0"]
+[Opening "op_0020"]
+[SetUp "1"]
+[FEN "r2qkb1r/pppnpppp/5n2/3p1b2/2PP1B2/5N2/PP2PPPP/RN1QKB1R w KQkq - 1 5"]
+[Termination "checkmate"]
+
+5. Nc3 dxc4 6. e3 e6 7. Bxc4 e5 8. Bxe5 Nxe5 9. Nxe5 Ne4 10. Bxf7+ Ke7 11. Nxe4
+Bxe4 12. Qb3 Bxg2 13. Qe6# 1-0

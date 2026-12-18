@@ -1,0 +1,15 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "gemini_decision_1"]
+[Black "drex_max"]
+[Result "1-0"]
+[Opening "op_0086"]
+[SetUp "1"]
+[FEN "rnbqk2r/1ppp1ppp/5n2/p1b1p3/4P3/1B1P4/PPP2PPP/RNBQK1NR w KQkq - 0 5"]
+[Termination "checkmate"]
+
+5. Nf3 O-O 6. O-O Be7 7. Nxe5 Nc6 8. Nxc6 dxc6 9. Ba4 b6 10. Bxc6 Ba6 11. Bxa8
+Qxa8 12. Re1 Nxe4 13. dxe4 Rb8 14. Nc3 a4 15. Nd5 Qxd5 16. exd5 Bd6 17. c3 g6
+18. Qxa4 f6 19. Qxa6 Be7 20. Rxe7 Rd8 21. Rxc7 Kh8 22. Be3 Ra8 23. Qxa8# 1-0

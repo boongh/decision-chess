@@ -1,0 +1,14 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "sf_skew_b0.10"]
+[Black "pplx_decider_v1_3_free"]
+[Result "0-1"]
+[Opening "op_0013"]
+[SetUp "1"]
+[FEN "rnbqk1nr/pp2bppp/2p1p3/3p4/P1PP4/4P3/1P3PPP/RNBQKBNR w KQkq - 1 5"]
+[Termination "checkmate"]
+
+5. Be2 Nf6 6. Nc3 dxc4 7. Ra2 O-O 8. b3 cxb3 9. Bf3 c5 10. Bb2 cxd4 11. Ke2
+dxc3 12. Qxb3 cxb2 13. h3 b1=Q 14. Qd1 Qbxd1# 0-1

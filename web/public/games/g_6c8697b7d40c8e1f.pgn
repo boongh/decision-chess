@@ -1,0 +1,20 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "microsoft_decision_1_1"]
+[Black "liquid_d1_3"]
+[Result "1/2-1/2"]
+[Opening "op_0038"]
+[SetUp "1"]
+[FEN "rnbqkbnr/ppp2ppp/8/4p3/3Pp3/2P5/PP1N1PPP/R1BQKBNR w KQkq - 0 5"]
+[Termination "insufficient_material"]
+
+5. Nxe4 exd4 6. cxd4 Qxd4 7. Qxd4 Bb4+ 8. Qxb4 Nc6 9. Nd6+ cxd6 10. Qxb7 Kd8
+11. Qxa8 Nd4 12. Qxc8+ Kxc8 13. Nf3 Nxf3+ 14. gxf3 d5 15. Bg2 d4 16. O-O d3 17.
+Rd1 d2 18. Rxd2 Nf6 19. Rd8+ Rxd8 20. Bd2 Rxd2 21. Rd1 Rxd1+ 22. Bf1 Rxf1+ 23.
+Kxf1 Ng4 24. fxg4 f5 25. gxf5 g5 26. fxg6 hxg6 27. Ke2 g5 28. Kf3 g4+ 29. Kxg4
+a5 30. Kf5 a4 31. Kf6 a3 32. bxa3 Kc7 33. Kf7 Kd6 34. Kf6 Kc5 35. Ke5 Kc4 36.
+Kd6 Kc3 37. Kc5 Kb2 38. Kc4 Kxa3 39. Kb5 Kxa2 40. Kb4 Kb2 41. Kc5 Kc3 42. Kb5
+Kd4 43. Kc6 Kc3 44. Kc5 Kd3 45. Kd5 Kd2 46. Kd4 Ke2 47. Ke4 Kxf2 48. Kf5 Kg1
+49. Kg6 Kxh2 1/2-1/2

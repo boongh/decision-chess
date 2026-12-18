@@ -1,0 +1,20 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "gemini_decision_1"]
+[Black "gemini_decision_2"]
+[Result "1/2-1/2"]
+[Opening "op_0067"]
+[SetUp "1"]
+[FEN "rnbqkb1r/p2p1ppp/1p2pn2/2p5/4P3/2P5/PPQP1PPP/RNB1KBNR w KQkq - 0 5"]
+[Termination "insufficient_material"]
+
+5. e5 Nd5 6. Nf3 Bb7 7. d4 Nc6 8. dxc5 Bxc5 9. Nbd2 O-O 10. Ng5 Qxg5 11. Nf3
+Qxe5+ 12. Nxe5 Nxe5 13. Bg5 Bxf2+ 14. Qxf2 Ng4 15. Qf3 Ne5 16. Qg3 Ng6 17.
+O-O-O Rac8 18. Bd3 Nxc3 19. bxc3 Rxc3+ 20. Kb1 Bc6 21. Bxg6 Rxg3 22. hxg3 fxg6
+23. Rhf1 Bxg2 24. Rxf8+ Kxf8 25. Rxd7 Be4+ 26. Kb2 Ke8 27. Re7+ Kf8 28. Rxa7 h6
+29. Bh4 g5 30. Bxg5 hxg5 31. Ra6 Ke7 32. Rxb6 Kf6 33. a4 Ke5 34. a5 Kd5 35. a6
+Kc5 36. Rxe6 Bd5 37. Re7 Kb6 38. Rxg7 Kxa6 39. Rxg5 Be4 40. g4 Kb6 41. Rg6+
+Bxg6 42. g5 Kb5 43. Kc3 Kc5 44. Kd2 Kd4 45. Ke2 Ke4 46. Kf2 Kf4 47. Kg2 Kxg5
+1/2-1/2

@@ -1,0 +1,17 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "pplx_decider_flash_v1_3_free"]
+[Black "lingdt_decision_fast_free"]
+[Result "1-0"]
+[Opening "op_0085"]
+[SetUp "1"]
+[FEN "rnbqk2r/pppp1ppp/5n2/2b1p3/4P3/2N3N1/PPPP1PPP/R1BQKB1R w KQkq - 6 5"]
+[Termination "checkmate"]
+
+5. d4 Nxe4 6. dxc5 Nf6 7. Nd5 Ng4 8. Nxc7+ Ke7 9. Nxa8 Nf6 10. Qxd7+ Qxd7 11.
+Ne4 Ng4 12. Nc3 Qd1+ 13. Nxd1 Re8 14. Nc3 Nf6 15. Nd5+ Kf8 16. Nxf6 Nd7 17.
+Nxe8 Kg8 18. Nxg7 Kh8 19. f3 Kg8 20. g4 Nf6 21. Nf5 e4 22. fxe4 Ne8 23. Ne7+
+Kg7 24. Nxc8 Nf6 25. Nxa7 Nd7 26. e5 Nxe5 27. Bh6+ Kg8 28. O-O-O Kh8 29. Rd8#
+1-0

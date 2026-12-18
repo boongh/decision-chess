@@ -1,0 +1,17 @@
+[Event "decision-chess:step3_refine:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "gpt6_luna_decisions"]
+[Black "sf_skew_b0.10"]
+[Result "1-0"]
+[Opening "op_0099"]
+[SetUp "1"]
+[FEN "rnbqkb1r/pp2pp1p/2p2np1/3p4/Q1PP4/8/PP1BPPPP/RN2KBNR w KQkq - 0 5"]
+[Termination "checkmate"]
+
+5. e4 Be6 6. Qxc6+ bxc6 7. exd5 Qc7 8. dxe6 Ne4 9. Nf3 Bg7 10. Ne5 h6 11. Nxc6
+h5 12. Ne5 Nf6 13. exf7+ Kf8 14. Nxg6+ Kxf7 15. Ne5+ Kf8 16. Ng6+ Kg8 17. Nxe7+
+Kh7 18. Nd5 Qb6 19. Nxb6 axb6 20. d5 Nc6 21. dxc6 Rhc8 22. Nc3 Ne4 23. Nb5 Ra4
+24. Nd6 Ra5 25. Nxc8 Ra4 26. Nd6 Ng5 27. Bxg5 Bf8 28. c7 Kg6 29. c8=Q Ra7 30.
+Qxf8 Ra5 31. Qg8# 1-0

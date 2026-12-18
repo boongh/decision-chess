@@ -1,0 +1,16 @@
+[Event "decision-chess:step3_refine:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "liquid_d1_3_ultra"]
+[Black "sf_skew_b0.36"]
+[Result "1-0"]
+[Opening "op_0084"]
+[SetUp "1"]
+[FEN "r1bqkb1r/pppp2pp/2n2p1n/4p3/8/1P3N1P/PBPPPPP1/RN1QKB1R w KQkq - 1 5"]
+[Termination "checkmate"]
+
+5. d4 Qe7 6. d5 Nb4 7. d6 e4 8. dxe7 d5 9. exf8=Q+ Rxf8 10. c3 c5 11. cxb4 Rf7
+12. Qxd5 a6 13. Qxe4+ Kf8 14. Qxh7 cxb4 15. Qh8+ Ke7 16. Bxf6+ Kd7 17. Ne5+ Kc7
+18. Nxf7 gxf6 19. Nxh6 Bf5 20. Nxf5 Rd8 21. Qxd8+ Kc6 22. Qxf6+ Kd7 23. Qe7+
+Kc8 24. Nd6+ Kb8 25. Qxb7# 1-0

@@ -1,0 +1,17 @@
+[Event "decision-chess:step2_initial:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "pplx_decider_v1_3_free"]
+[Black "pplx_decider_flash_v1_3_free"]
+[Result "1/2-1/2"]
+[Opening "op_0063"]
+[SetUp "1"]
+[FEN "r1bqk2r/pppp1ppp/2n2n2/4P3/1bB1P3/8/PPP2PPP/RNBQK1NR w KQkq - 1 5"]
+[Termination "insufficient_material"]
+
+5. Nc3 Nxe5 6. Nf3 Nxc4 7. e5 Nxe5 8. Nxe5 Bxc3+ 9. bxc3 O-O 10. O-O d5 11. c4
+dxc4 12. Qxd8 Rxd8 13. Nf3 Nd5 14. c3 Nxc3 15. Ne5 Nxa2 16. Nxc4 Nxc1 17. Rfxc1
+Rd1+ 18. Rxd1 Be6 19. f4 Bxc4 20. f5 Be6 21. fxe6 fxe6 22. Rd8+ Rxd8 23. Rxa7
+Rd1+ 24. Kf2 Rf1+ 25. Kxf1 g5 26. Rxb7 e5 27. Rxc7 g4 28. Rxh7 Kxh7 29. h3 gxh3
+30. gxh3 Kh6 31. h4 Kh7 32. h5 e4 33. h6 Kxh6 34. Kf2 e3+ 35. Kxe3 1/2-1/2

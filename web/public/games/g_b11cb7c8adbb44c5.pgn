@@ -1,0 +1,21 @@
+[Event "decision-chess:step3_refine:ascii_san_v1"]
+[Site "local"]
+[Date "????.??.??"]
+[Round "?"]
+[White "gemini_decision_1"]
+[Black "sf_skew_b0.65"]
+[Result "0-1"]
+[Opening "op_0050"]
+[SetUp "1"]
+[FEN "rnbqk2r/p1ppppbp/1p3np1/8/2PP1B2/7P/PP2PPP1/RN1QKBNR w KQkq - 0 5"]
+[Termination "checkmate"]
+
+5. Nf3 d6 6. Nc3 O-O 7. e4 Na6 8. e5 Ne8 9. exd6 Nxd6 10. Be2 e6 11. O-O Bb7
+12. Rc1 Nf5 13. d5 Nd6 14. dxe6 Bxf3 15. Bxf3 Rc8 16. exf7+ Kh8 17. Bxd6 Qxd6
+18. Qxd6 Nc5 19. Qd3 Nxd3 20. Rb1 Rxf7 21. Be2 Nf4 22. Bh5 Bxc3 23. bxc3 Nxh5
+24. a4 Kg7 25. a5 Nf6 26. axb6 axb6 27. Rfe1 Kg8 28. c5 Nd7 29. cxb6 cxb6 30.
+c4 Rxc4 31. Re7 Rxe7 32. h4 b5 33. Rxb5 Rxh4 34. g3 Rhe4 35. Rb7 R4e5 36. Ra7
+Kh8 37. Ra8+ Kg7 38. Ra7 h6 39. Rxd7 Rxd7 40. f4 Rf5 41. Kf2 Ra7 42. Ke3 Kf7
+43. g4 Rc5 44. f5 Ra3+ 45. Kf4 Rca5 46. fxg6+ Kxg6 47. Ke4 Kh7 48. Kf4 Rh3 49.
+g5 h5 50. g6+ Kxg6 51. Ke4 Raa3 52. Kf4 Kf6 53. Ke4 Rad3 54. Kf4 Rb3 55. Ke4
+Rb5 56. Kf4 Rb4# 0-1
