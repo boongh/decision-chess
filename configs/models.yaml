@@ -1,0 +1,173 @@
+# Curated OpenRouter System 1 Decision Models (verified live against
+# GET https://openrouter.ai/api/v1/models?output_modalities=decisions)
+#
+# Note: `nace-ai/drex-v1.5` and `inception/mercury-decide` were not listed on
+# OpenRouter's live decision endpoint at verification time; `nace-ai/drex-max`
+# and extra live free-tier models are included below.
+
+endpoint: "https://openrouter.ai/api/v1/decisions"
+
+models:
+  # --- Tier 4: Free Tier (Smoke-Testing & Baselines) ---
+  - bot_id: pplx_decider_v1_3_free
+    slug: "perplexity/pplx-decider-v1.3:free"
+    tier: free
+    free: true
+    input_price_per_m: 0.0
+    modalities: [text, image]
+    notes: "Perplexity Decider v1.3 free tier (262K ctx)"
+
+  - bot_id: pplx_decider_flash_v1_3_free
+    slug: "perplexity/pplx-decider-flash-v1.3:free"
+    tier: free
+    free: true
+    input_price_per_m: 0.0
+    modalities: [text, image]
+    notes: "Perplexity Decider Flash v1.3 free tier"
+
+  - bot_id: nemotron_3_5_8b_free
+    slug: "nvidia/nemotron-3.5-decision-8b:free"
+    tier: free
+    free: true
+    input_price_per_m: 0.0
+    modalities: [text]
+    notes: "NVIDIA Nemotron 3.5 Decision 8B free tier (131K ctx)"
+
+  - bot_id: parallel_decisions_fast
+    slug: "parallel/decisions-fast"
+    tier: free
+    free: true
+    input_price_per_m: 0.0
+    modalities: [text]
+    notes: "Parallel Decisions Fast free tier (32K ctx, rate-limited)"
+
+  - bot_id: raven_1_free
+    slug: "langchain/raven-1:free"
+    tier: free
+    free: true
+    input_price_per_m: 0.0
+    modalities: [text]
+    notes: "LangChain Raven 1 free tier"
+
+  - bot_id: lingdt_decision_fast_free
+    slug: "antdigital/lingdt-decision-fast-1.0:free"
+    tier: free
+    free: true
+    input_price_per_m: 0.0
+    modalities: [text]
+    notes: "AntDigital LingDT Decision Fast 1.0 free tier"
+
+  # --- Tier 1: Frontier / Flagship ---
+  - bot_id: gemini_decision_2
+    slug: "google/gemini-decision-2"
+    tier: frontier
+    free: false
+    input_price_per_m: 0.10
+    modalities: [text, image, audio, video, file]
+    notes: "Google Gemini Decision 2 (262K ctx)"
+
+  - bot_id: gemini_decision_1
+    slug: "google/gemini-decision-1"
+    tier: frontier
+    free: false
+    input_price_per_m: 0.10
+    modalities: [text, image, audio, video, file]
+    notes: "Google Gemini Decision 1 (Gen-1 vs Gen-2 scaling check)"
+
+  - bot_id: gpt6_luna_decisions
+    slug: "openai/gpt-6-luna-decisions"
+    tier: frontier
+    free: false
+    input_price_per_m: 0.10
+    modalities: [text, image]
+    notes: "OpenAI GPT-6 Luna Decisions"
+
+  - bot_id: drex_max_v2
+    slug: "nace-ai/drex-max-v2"
+    tier: frontier
+    free: false
+    input_price_per_m: 0.06
+    modalities: [text, image]
+    notes: "Nace.AI Drex Max v2 (27B open-weight multimodal)"
+
+  - bot_id: liquid_d1_3_ultra
+    slug: "liquid/d1.3-ultra"
+    tier: frontier
+    free: false
+    input_price_per_m: 0.042
+    modalities: [text, image]
+    notes: "Liquid AI d1.3-ultra flagship"
+
+  - bot_id: clef_2
+    slug: "cloudflare/clef-2"
+    tier: frontier
+    free: false
+    input_price_per_m: 0.24
+    modalities: [text, image]
+    notes: "Cloudflare Clef 2 (Qwen4 MoE multimodal)"
+
+  # --- Tier 2: Mid-Tier, Open-Weight & Enterprise ---
+  - bot_id: nemotron_3_5_8b
+    slug: "nvidia/nemotron-3.5-decision-8b"
+    tier: mid
+    free: false
+    input_price_per_m: 0.042
+    modalities: [text]
+    notes: "NVIDIA Nemotron 3.5 Decision 8B paid tier"
+
+  - bot_id: mammoth_1
+    slug: "baseten/mammoth-1"
+    tier: mid
+    free: false
+    input_price_per_m: 0.10
+    modalities: [text, image]
+    notes: "Base Labs / Baseten Mammoth 1 (27B Qwen backbone)"
+
+  - bot_id: microsoft_decision_1_1
+    slug: "microsoft/microsoft-decision-1.1"
+    tier: mid
+    free: false
+    input_price_per_m: 0.042
+    modalities: [text, image]
+    notes: "Microsoft Decision 1.1"
+
+  - bot_id: jev_1_16
+    slug: "typesafe/jev-1.16"
+    tier: mid
+    free: false
+    input_price_per_m: 0.021
+    modalities: [text, image]
+    notes: "TypeSafe AI Jev 1.16"
+
+  - bot_id: sage_2
+    slug: "levanto/sage2"
+    tier: mid
+    free: false
+    input_price_per_m: 0.10
+    modalities: [text]
+    notes: "Levanto Sage 2"
+
+  # --- Tier 3: Budget & Ultra-Fast ---
+  - bot_id: drex_max
+    slug: "nace-ai/drex-max"
+    tier: budget
+    free: false
+    input_price_per_m: 0.06
+    modalities: [text, image]
+    notes: "Nace.AI Drex Max (v1 contrast vs drex-max-v2)"
+
+  - bot_id: clef_flash
+    slug: "cloudflare/clef-flash"
+    tier: budget
+    free: false
+    input_price_per_m: 0.038
+    modalities: [text, image]
+    notes: "Cloudflare Clef Flash"
+
+  - bot_id: liquid_d1_3
+    slug: "liquid/d1.3"
+    tier: budget
+    free: false
+    input_price_per_m: 0.02
+    modalities: [text, image]
+    notes: "Liquid AI d1.3 budget sibling"

@@ -19,15 +19,31 @@ from rich.progress import (
 )
 from rich.table import Table
 
-from decision_chess.bots.local import load_bot_specs
+from decision_chess.bots.base import BotAdapter
+from decision_chess.bots.local import build_bot, load_bot_specs
+from decision_chess.bots.openrouter import (
+    DecisionAPIError,
+    DecisionModelBot,
+    load_model_specs,
+)
 from decision_chess.openings import generate_balanced_openings, load_openings, save_openings
+from decision_chess.probes import (
+    ProbeBotSummary,
+    generate_probe_suite,
+    load_probes,
+    run_probe_suite,
+    save_probes,
+    summarize_probes,
+)
 from decision_chess.rating import SolveResult, export_pgn, solve_elo
 from decision_chess.runner import plan_banded_ladder_tasks, run_match_tasks
 from decision_chess.storage import BenchmarkStore
 
 DEFAULT_STOCKFISH = Path(".bin/stockfish")
 DEFAULT_CONFIG = Path("configs/step0_bots.yaml")
+DEFAULT_MODELS_CONFIG = Path("configs/models.yaml")
 DEFAULT_OPENINGS = Path("data/openings_8ply.jsonl")
+DEFAULT_PROBES = Path("data/step1_probes.jsonl")
 DEFAULT_DB = Path("runs/benchmark.db")
 
 console = Console()
@@ -187,6 +203,141 @@ def _cmd_solve(args: argparse.Namespace) -> None:
         console.print(f"[green]Wrote JSON report to {out_path}[/]")
 
 
+def _render_probe_summary(summaries: list[ProbeBotSummary]) -> None:
+    table = Table(title="Step 1 Single-Move Probe Summary (Lower Win% Drop = Stronger)")
+    table.add_column("Bot ID", style="bold", no_wrap=True)
+    table.add_column("Track", no_wrap=True)
+    table.add_column("Trials", justify="right", no_wrap=True)
+    table.add_column("Mean Win% Drop", justify="right", style="cyan", no_wrap=True)
+    table.add_column("Med Drop", justify="right", no_wrap=True)
+    table.add_column("Top-1%", justify="right", no_wrap=True)
+    table.add_column("Top-3%", justify="right", no_wrap=True)
+    table.add_column("Order Flip%", justify="right", no_wrap=True)
+    table.add_column("Avg ms", justify="right", no_wrap=True)
+    table.add_column("Cost ($)", justify="right", no_wrap=True)
+
+    for s in summaries:
+        flip_str = "-" if s.order_flip_rate is None else f"{s.order_flip_rate:.1f}%"
+        table.add_row(
+            s.bot_id,
+            s.track,
+            str(s.trials),
+            f"{s.mean_win_pct_drop:.2f}%",
+            f"{s.median_win_pct_drop:.2f}%",
+            f"{s.top1_pct:.1f}%",
+            f"{s.top3_pct:.1f}%",
+            flip_str,
+            f"{s.mean_latency_ms:.0f}",
+            f"${s.total_cost_usd:.4f}",
+        )
+    console.print(table)
+
+
+def _cmd_generate_probes(args: argparse.Namespace) -> None:
+    openings = load_openings(args.openings)
+    console.print(
+        f"Generating {args.count} Step 1 probe positions "
+        f"(Stockfish depth={args.depth}, seed={args.seed})..."
+    )
+    probes = generate_probe_suite(
+        stockfish_path=args.stockfish,
+        openings=openings,
+        count=args.count,
+        eval_depth=args.depth,
+        seed=args.seed,
+    )
+    save_probes(probes, args.out)
+    console.print(f"[green]Saved {len(probes)} probe positions to {args.out}[/]")
+
+
+def _cmd_step1_probe(args: argparse.Namespace) -> None:
+    probes_path = Path(args.probes)
+    if not probes_path.exists():
+        raise FileNotFoundError(
+            f"Probe suite not found at {probes_path}. Run `dchess generate-probes` first."
+        )
+    probes = load_probes(probes_path)
+    if args.limit_positions is not None:
+        probes = probes[: args.limit_positions]
+
+    shuffle_seeds = tuple(int(s.strip()) for s in args.shuffles.split(",") if s.strip())
+    bots: list[BotAdapter] = []
+
+    if args.include_local_anchors:
+        local_specs, _ = load_bot_specs(args.local_config)
+        for spec in local_specs:
+            bots.append(build_bot(spec, args.stockfish))
+
+    if not args.local_only:
+        selected_ids = (
+            [m.strip() for m in args.models.split(",") if m.strip()] if args.models else None
+        )
+        model_specs = load_model_specs(
+            args.models_config,
+            free_only=args.free_only,
+            bot_ids=selected_ids,
+        )
+        for m in model_specs:
+            bots.append(
+                DecisionModelBot(
+                    bot_id=m.bot_id,
+                    model_slug=m.slug,
+                    track=args.track,
+                    timeout_s=args.timeout,
+                )
+            )
+
+    if not bots:
+        raise ValueError("No bots selected for Step 1 probing.")
+
+    console.print(
+        f"Step 1 probes: {len(bots)} bot(s) x {len(probes)} position(s) x "
+        f"{len(shuffle_seeds)} shuffle(s) [track={args.track}]"
+    )
+
+    errors: list[tuple[str, str]] = []
+    with BenchmarkStore(args.db) as store:
+        for bot in bots:
+            console.print(f"  -> Running [bold]{bot.bot_id}[/] ...")
+            try:
+                run_probe_suite(
+                    [bot],
+                    probes,
+                    store,
+                    track=args.track,
+                    shuffle_seeds=shuffle_seeds,
+                )
+            except DecisionAPIError as exc:
+                errors.append((bot.bot_id, str(exc)))
+                console.print(f"     [bold red]API error ({bot.bot_id}):[/] {exc}")
+
+        records = store.fetch_probes(track=args.track, bot_ids=[b.bot_id for b in bots])
+
+    if records:
+        _render_probe_summary(summarize_probes(records, probes))
+    if errors:
+        console.print(f"[bold yellow]{len(errors)} model(s) encountered API errors.[/]")
+
+
+def _cmd_probe_report(args: argparse.Namespace) -> None:
+    probes = load_probes(args.probes)
+    with BenchmarkStore(args.db) as store:
+        records = store.fetch_probes(track=args.track)
+    if not records:
+        console.print("[yellow]No Step 1 probe records found.[/]")
+        return
+    summaries = summarize_probes(records, probes)
+    _render_probe_summary(summaries)
+    if args.json_out:
+        out_path = Path(args.json_out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            json.dumps([asdict(s) for s in summaries], indent=2),
+            encoding="utf-8",
+        )
+        console.print(f"[green]Wrote probe JSON report to {out_path}[/]")
+
+
 def _cmd_export_pgn(args: argparse.Namespace) -> None:
     stages = args.stages.split(",") if args.stages else None
     with BenchmarkStore(args.db) as store:
@@ -256,6 +407,38 @@ def build_parser() -> argparse.ArgumentParser:
     p_pgn.add_argument("--stages", type=str, default=None)
     p_pgn.add_argument("--track", type=str, default=None)
     p_pgn.set_defaults(func=_cmd_export_pgn)
+
+    p_gp = sub.add_parser("generate-probes", help="Generate Stockfish-graded Step 1 probe positions.")
+    p_gp.add_argument("--stockfish", type=Path, default=DEFAULT_STOCKFISH)
+    p_gp.add_argument("--openings", type=Path, default=DEFAULT_OPENINGS)
+    p_gp.add_argument("--out", type=Path, default=DEFAULT_PROBES)
+    p_gp.add_argument("--count", type=int, default=30)
+    p_gp.add_argument("--depth", type=int, default=12)
+    p_gp.add_argument("--seed", type=int, default=42)
+    p_gp.set_defaults(func=_cmd_generate_probes)
+
+    p_s1 = sub.add_parser("step1-probe", help="Run Step 1 single-move probes on decision models / anchors.")
+    p_s1.add_argument("--models-config", type=Path, default=DEFAULT_MODELS_CONFIG)
+    p_s1.add_argument("--local-config", type=Path, default=DEFAULT_CONFIG)
+    p_s1.add_argument("--stockfish", type=Path, default=DEFAULT_STOCKFISH)
+    p_s1.add_argument("--probes", type=Path, default=DEFAULT_PROBES)
+    p_s1.add_argument("--db", type=Path, default=DEFAULT_DB)
+    p_s1.add_argument("--track", type=str, default="fen_uci_v1", choices=["fen_uci_v1", "ascii_san_v1"])
+    p_s1.add_argument("--free-only", action="store_true", help="Only run models marked free: true.")
+    p_s1.add_argument("--models", type=str, default=None, help="Comma-separated model bot_ids.")
+    p_s1.add_argument("--include-local-anchors", action="store_true", help="Also probe local Step 0 anchors.")
+    p_s1.add_argument("--local-only", action="store_true", help="Only run local Step 0 anchors (no API calls).")
+    p_s1.add_argument("--limit-positions", type=int, default=None, help="Run only first N probe positions.")
+    p_s1.add_argument("--shuffles", type=str, default="101,202", help="Comma-separated shuffle seeds.")
+    p_s1.add_argument("--timeout", type=float, default=30.0)
+    p_s1.set_defaults(func=_cmd_step1_probe)
+
+    p_pr = sub.add_parser("probe-report", help="Render Step 1 probe summary from SQLite.")
+    p_pr.add_argument("--db", type=Path, default=DEFAULT_DB)
+    p_pr.add_argument("--probes", type=Path, default=DEFAULT_PROBES)
+    p_pr.add_argument("--track", type=str, default=None)
+    p_pr.add_argument("--json-out", type=Path, default=None)
+    p_pr.set_defaults(func=_cmd_probe_report)
 
     return parser
 
