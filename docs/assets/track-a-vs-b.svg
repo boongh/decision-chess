@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" width="760" height="290" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="760" height="290" rx="14" fill="#faf8f9"/>
+<text x="240" y="30" font-size="16" font-weight="600" fill="#1c1719">Board format matters: FEN+UCI vs ASCII+SAN</text>
+<text x="240" y="50" font-size="12" fill="#786a70">Mean Win% drop vs Stockfish depth 12 · 30 positions × 2 shuffles · lower is better</text>
+<circle cx="246" cy="64" r="5" fill="#786a70"/><text x="256" y="68" font-size="11.5" fill="#786a70">Track A · fen_uci_v1</text>
+<circle cx="396" cy="64" r="5" fill="#c4567e"/><text x="406" y="68" font-size="11.5" fill="#786a70">Track B · ascii_san_v1</text>
+<line x1="240.0" y1="78" x2="240.0" y2="246" stroke="#eadfe4"/>
+<text x="240.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0%</text>
+<line x1="300.0" y1="78" x2="300.0" y2="246" stroke="#eadfe4"/>
+<text x="300.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">4%</text>
+<line x1="360.0" y1="78" x2="360.0" y2="246" stroke="#eadfe4"/>
+<text x="360.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">8%</text>
+<line x1="420.0" y1="78" x2="420.0" y2="246" stroke="#eadfe4"/>
+<text x="420.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">12%</text>
+<line x1="480.0" y1="78" x2="480.0" y2="246" stroke="#eadfe4"/>
+<text x="480.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">16%</text>
+<line x1="540.0" y1="78" x2="540.0" y2="246" stroke="#eadfe4"/>
+<text x="540.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">20%</text>
+<line x1="600.0" y1="78" x2="600.0" y2="246" stroke="#eadfe4"/>
+<text x="600.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">24%</text>
+<line x1="660.0" y1="78" x2="660.0" y2="246" stroke="#eadfe4"/>
+<text x="660.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">28%</text>
+<line x1="720.0" y1="78" x2="720.0" y2="246" stroke="#eadfe4"/>
+<text x="720.0" y="264" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">32%</text>
+<text x="226" y="101.0" font-size="12.5" fill="#1c1719" text-anchor="end">Perplexity Decider v1.3</text>
+<line x1="469.8" y1="97.0" x2="406.5" y2="97.0" stroke="#c4567e" stroke-width="2" opacity="0.4"/>
+<circle cx="469.8" cy="97.0" r="5.5" fill="#786a70"/>
+<circle cx="406.5" cy="97.0" r="6" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="481.8" y="101.0" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#c4567e">-4.2 pts</text>
+<text x="226" y="139.0" font-size="12.5" fill="#1c1719" text-anchor="end">Nemotron 3.5 Decision 8B</text>
+<line x1="503.3" y1="135.0" x2="418.5" y2="135.0" stroke="#c4567e" stroke-width="2" opacity="0.4"/>
+<circle cx="503.3" cy="135.0" r="5.5" fill="#786a70"/>
+<circle cx="418.5" cy="135.0" r="6" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="515.3" y="139.0" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#c4567e">-5.7 pts</text>
+<text x="226" y="177.0" font-size="12.5" fill="#1c1719" text-anchor="end">Perplexity Decider Flash v1.3</text>
+<line x1="598.6" y1="173.0" x2="509.1" y2="173.0" stroke="#c4567e" stroke-width="2" opacity="0.4"/>
+<circle cx="598.6" cy="173.0" r="5.5" fill="#786a70"/>
+<circle cx="509.1" cy="173.0" r="6" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="610.6" y="177.0" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#c4567e">-6.0 pts</text>
+<text x="226" y="215.0" font-size="12.5" fill="#1c1719" text-anchor="end">LingDT Decision Fast</text>
+<line x1="597.6" y1="211.0" x2="661.5" y2="211.0" stroke="#c4567e" stroke-width="2" opacity="0.4"/>
+<circle cx="597.6" cy="211.0" r="5.5" fill="#786a70"/>
+<circle cx="661.5" cy="211.0" r="6" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="673.5" y="215.0" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#786a70">+4.3 pts</text>
+</svg>

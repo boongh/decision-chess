@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 590" width="920" height="590" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="920" height="590" rx="14" fill="#faf8f9"/>
+<text x="230" y="32" font-size="17" font-weight="600" fill="#1c1719">Zero-shot chess Elo of System 1 decision models</text>
+<text x="230" y="52" font-size="12" fill="#786a70">Anchored to Stockfish UCI_Elo 1320 · 95% bootstrap CI · ascii_san_v1 track · 2,338 games</text>
+<line x1="230.0" y1="64" x2="230.0" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="230.0" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">-400</text>
+<line x1="286.5" y1="64" x2="286.5" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="286.5" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">-200</text>
+<line x1="343.0" y1="64" x2="343.0" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="343.0" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0</text>
+<line x1="399.6" y1="64" x2="399.6" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="399.6" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">200</text>
+<line x1="456.1" y1="64" x2="456.1" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="456.1" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">400</text>
+<line x1="512.6" y1="64" x2="512.6" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="512.6" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">600</text>
+<line x1="569.1" y1="64" x2="569.1" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="569.1" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">800</text>
+<line x1="625.7" y1="64" x2="625.7" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="625.7" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1000</text>
+<line x1="682.2" y1="64" x2="682.2" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="682.2" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1200</text>
+<line x1="738.7" y1="64" x2="738.7" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="738.7" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1400</text>
+<line x1="795.2" y1="64" x2="795.2" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="795.2" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1600</text>
+<line x1="851.7" y1="64" x2="851.7" y2="540" stroke="#eadfe4" stroke-width="1"/>
+<text x="851.7" y="558" font-size="11" fill="#786a70" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">1800</text>
+<line x1="300.0" y1="64" x2="300.0" y2="540" stroke="#786a70" stroke-width="1" stroke-dasharray="4 4" opacity="0.55"/>
+<text x="300.0" y="576" font-size="10.5" fill="#786a70" text-anchor="middle" font-weight="400">random (-152)</text>
+<line x1="484.5" y1="64" x2="484.5" y2="540" stroke="#786a70" stroke-width="1" stroke-dasharray="4 4" opacity="0.55"/>
+<text x="484.5" y="576" font-size="10.5" fill="#786a70" text-anchor="middle" font-weight="400">SF skew 0.17 (500)</text>
+<line x1="716.1" y1="64" x2="716.1" y2="540" stroke="#1c1719" stroke-width="1.5" stroke-dasharray="" opacity="0.8"/>
+<text x="716.1" y="576" font-size="10.5" fill="#1c1719" text-anchor="middle" font-weight="600">Stockfish 1320 (1320)</text>
+<line x1="853.7" y1="64" x2="853.7" y2="540" stroke="#786a70" stroke-width="1" stroke-dasharray="4 4" opacity="0.55"/>
+<text x="853.7" y="576" font-size="10.5" fill="#786a70" text-anchor="middle" font-weight="400">SF skew 1.80 (1807)</text>
+<rect x="12" y="70.0" width="896" height="30" fill="#fcebf1" opacity="0.55"/>
+<text x="216" y="89.0" font-size="12.5" fill="#1c1719" text-anchor="end">Gemini Decision 2<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="630.5" y1="85.0" x2="731.3" y2="85.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="684.9" cy="85.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="684.9" y="77.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">1210</text>
+<text x="216" y="119.0" font-size="12.5" fill="#1c1719" text-anchor="end">Gemini Decision 1<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="648.8" y1="115.0" x2="730.2" y2="115.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="684.8" cy="115.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="684.8" y="107.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">1209</text>
+<rect x="12" y="130.0" width="896" height="30" fill="#fcebf1" opacity="0.55"/>
+<text x="216" y="149.0" font-size="12.5" fill="#1c1719" text-anchor="end">Liquid d1.3-ultra<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="594.6" y1="145.0" x2="711.3" y2="145.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="655.8" cy="145.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="655.8" y="137.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">1106</text>
+<text x="216" y="179.0" font-size="12.5" fill="#1c1719" text-anchor="end">Nemotron 3.5 Decision 8B*<tspan fill="#786a70" font-size="11" xml:space="preserve">  · free</tspan></text>
+<line x1="506.7" y1="175.0" x2="880.0" y2="175.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<path d="M874.0,170.0 L880.0,175.0 L874.0,180.0" fill="none" stroke="#c4567e" stroke-width="1.5" opacity="0.6"/>
+<circle cx="578.7" cy="175.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="578.7" y="167.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">834</text>
+<rect x="12" y="190.0" width="896" height="30" fill="#fcebf1" opacity="0.55"/>
+<text x="216" y="209.0" font-size="12.5" fill="#1c1719" text-anchor="end">Drex Max<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="484.6" y1="205.0" x2="620.8" y2="205.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="552.5" cy="205.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="552.5" y="197.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">741</text>
+<text x="216" y="239.0" font-size="12.5" fill="#1c1719" text-anchor="end">Mammoth 1<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="497.6" y1="235.0" x2="611.5" y2="235.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="547.7" cy="235.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="547.7" y="227.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">724</text>
+<rect x="12" y="250.0" width="896" height="30" fill="#fcebf1" opacity="0.55"/>
+<text x="216" y="269.0" font-size="12.5" fill="#1c1719" text-anchor="end">Perplexity Decider v1.3<tspan fill="#786a70" font-size="11" xml:space="preserve">  · free</tspan></text>
+<line x1="463.4" y1="265.0" x2="880.0" y2="265.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<path d="M874.0,260.0 L880.0,265.0 L874.0,270.0" fill="none" stroke="#c4567e" stroke-width="1.5" opacity="0.6"/>
+<circle cx="547.6" cy="265.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="547.6" y="257.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">724</text>
+<text x="216" y="299.0" font-size="12.5" fill="#1c1719" text-anchor="end">Drex Max v2<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="447.9" y1="295.0" x2="571.1" y2="295.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="506.8" cy="295.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="506.8" y="287.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">579</text>
+<rect x="12" y="310.0" width="896" height="30" fill="#fcebf1" opacity="0.55"/>
+<text x="216" y="329.0" font-size="12.5" fill="#1c1719" text-anchor="end">Perplexity Decider Flash v1.3<tspan fill="#786a70" font-size="11" xml:space="preserve">  · free</tspan></text>
+<line x1="392.5" y1="325.0" x2="615.5" y2="325.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="498.5" cy="325.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="498.5" y="317.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">550</text>
+<text x="216" y="359.0" font-size="12.5" fill="#1c1719" text-anchor="end">Microsoft Decision 1.1<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="429.2" y1="355.0" x2="539.5" y2="355.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="484.8" cy="355.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="484.8" y="347.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">502</text>
+<rect x="12" y="370.0" width="896" height="30" fill="#fcebf1" opacity="0.55"/>
+<text x="216" y="389.0" font-size="12.5" fill="#1c1719" text-anchor="end">Clef Flash<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="380.9" y1="385.0" x2="498.8" y2="385.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="440.6" cy="385.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="440.6" y="377.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">345</text>
+<text x="216" y="419.0" font-size="12.5" fill="#1c1719" text-anchor="end">Liquid d1.3<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="375.0" y1="415.0" x2="482.1" y2="415.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="430.0" cy="415.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="430.0" y="407.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">308</text>
+<rect x="12" y="430.0" width="896" height="30" fill="#fcebf1" opacity="0.55"/>
+<text x="216" y="449.0" font-size="12.5" fill="#1c1719" text-anchor="end">Jev 1.16<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="343.9" y1="445.0" x2="433.8" y2="445.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="391.3" cy="445.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="391.3" y="437.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">171</text>
+<text x="216" y="479.0" font-size="12.5" fill="#1c1719" text-anchor="end">GPT-6 Luna Decisions<tspan fill="#786a70" font-size="11" xml:space="preserve"></tspan></text>
+<line x1="343.9" y1="475.0" x2="431.8" y2="475.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="390.2" cy="475.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="390.2" y="467.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">167</text>
+<rect x="12" y="490.0" width="896" height="30" fill="#fcebf1" opacity="0.55"/>
+<text x="216" y="509.0" font-size="12.5" fill="#1c1719" text-anchor="end">LingDT Decision Fast<tspan fill="#786a70" font-size="11" xml:space="preserve">  · free</tspan></text>
+<line x1="246.1" y1="505.0" x2="383.7" y2="505.0" stroke="#c4567e" stroke-width="2.5" opacity="0.35" stroke-linecap="round"/>
+<circle cx="319.5" cy="505.0" r="5.5" fill="#c4567e" stroke="#fff" stroke-width="1.5"/>
+<text x="319.5" y="497.0" font-size="10.5" fill="#1c1719" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="600">-83</text>
+</svg>
