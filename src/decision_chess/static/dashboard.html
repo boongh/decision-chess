@@ -1,0 +1,1818 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>decision-chess — Live Benchmark Dashboard</title>
+  <style>
+    :root {
+      /* Raw light/dark design tokens */
+      --bg-light: #f6f7f9;
+      --bg-dark: #0f1217;
+      --surface-light: #ffffff;
+      --surface-dark: #171b22;
+      --surface-alt-light: #eef1f5;
+      --surface-alt-dark: #1f2530;
+      --border-light: #d6dce5;
+      --border-dark: #2c3444;
+      --text-light: #141923;
+      --text-dark: #e8edf5;
+      --muted-light: #526075;
+      --muted-dark: #94a3b8;
+      --accent-light: #1d5fd6;
+      --accent-dark: #63a4ff;
+      --good-light: #137a43;
+      --good-dark: #4ade80;
+      --warn-light: #b45309;
+      --warn-dark: #fbbf24;
+      --live-light: #dc2626;
+      --live-dark: #f87171;
+      --scroll-track-light: #e7ebf0;
+      --scroll-track-dark: #171b22;
+      --scroll-thumb-light: #94a3b8;
+      --scroll-thumb-dark: #475569;
+
+      /* Fallback defaults (light) */
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --good: var(--good-light);
+      --warn: var(--warn-light);
+      --live: var(--live-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+
+      /* Chessboard palette (consistent high contrast in both modes) */
+      --sq-light: #ecd9b9;
+      --sq-dark: #b58863;
+      --sq-hl-from: #f6f669;
+      --sq-hl-to: #baca2b;
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --good: var(--good-dark);
+        --warn: var(--warn-dark);
+        --live: var(--live-dark);
+        --scroll-track: var(--scroll-track-dark);
+        --scroll-thumb: var(--scroll-thumb-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --good: light-dark(var(--good-light), var(--good-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --live: light-dark(var(--live-light), var(--live-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+      }
+    }
+
+    @supports not (scrollbar-color: auto) {
+      .table-wrapper,
+      .scroll-list {
+        scrollbar-width: auto;
+      }
+      .table-wrapper::-webkit-scrollbar,
+      .scroll-list::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      .table-wrapper::-webkit-scrollbar-thumb,
+      .scroll-list::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border-radius: 999px;
+      }
+      .table-wrapper::-webkit-scrollbar-track,
+      .scroll-list::-webkit-scrollbar-track {
+        background: var(--scroll-track);
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-block-size: 100dvb;
+    }
+
+    .sr-only {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .app-shell {
+      max-inline-size: 1480px;
+      margin-inline: auto;
+      padding: clamp(0.75rem, 2vw, 1.5rem);
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    /* Header & KPI strip */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: safe center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-inline-size: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2vw, 1.45rem);
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .live-dot {
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      background: var(--good);
+      display: inline-block;
+    }
+
+    .live-pill[data-active="true"] .live-dot {
+      background: var(--live);
+      animation: pulse-dot 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: safe center;
+      gap: 0.6rem;
+    }
+
+    select,
+    input[type="search"],
+    button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.4rem 0.7rem;
+      min-block-size: 36px;
+    }
+
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      font-weight: 500;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button[aria-pressed="true"],
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-inline-size: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: safe center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      flex-wrap: balance;
+      gap: 0.35rem;
+    }
+
+    .pill-group button {
+      min-block-size: 32px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.84rem;
+    }
+
+    /* Responsive Sortable Leaderboard Table (Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(520px, 68dvb);
+      container-type: inline-size;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table.leaderboard {
+      inline-size: 100%;
+      min-inline-size: 860px;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.leaderboard caption {
+      text-align: start;
+      padding: 0.6rem 0.85rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border-block-end: 1px solid var(--border);
+    }
+
+    table.leaderboard thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+    }
+
+    table.leaderboard th,
+    table.leaderboard td {
+      padding: 0.52rem 0.7rem;
+      border-block-end: 1px solid var(--border);
+      white-space: nowrap;
+      text-align: end;
+    }
+
+    table.leaderboard th:first-child,
+    table.leaderboard td:first-child,
+    table.leaderboard th:nth-child(2),
+    table.leaderboard td:nth-child(2) {
+      text-align: start;
+    }
+
+    table.leaderboard thead th:has(> button) {
+      padding: 0;
+    }
+
+    table.leaderboard thead th > button {
+      inline-size: 100%;
+      min-block-size: 36px;
+      padding: 0.5rem 0.7rem;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      font-weight: 600;
+      justify-content: flex-end;
+      gap: 0.3rem;
+    }
+
+    table.leaderboard thead th:first-child > button,
+    table.leaderboard thead th:nth-child(2) > button {
+      justify-content: flex-start;
+    }
+
+    table.leaderboard thead th > button:hover {
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+
+    table.leaderboard th .sort-icon {
+      font-size: 0.72rem;
+      opacity: 0.35;
+      display: inline-block;
+    }
+
+    table.leaderboard th[aria-sort="ascending"] .sort-icon,
+    table.leaderboard th[aria-sort="descending"] .sort-icon {
+      opacity: 1;
+      color: var(--accent);
+    }
+
+    table.leaderboard th[aria-sort="ascending"] .sort-icon::after {
+      content: "▲";
+    }
+
+    table.leaderboard th[aria-sort="descending"] .sort-icon::after {
+      content: "▼";
+    }
+
+    table.leaderboard th:not([aria-sort]) .sort-icon::after {
+      content: "⇅";
+    }
+
+    table.leaderboard tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 600;
+      text-align: start;
+      border-inline-end: 1px solid var(--border);
+    }
+
+    table.leaderboard tbody tr {
+      view-transition-name: match-element;
+    }
+
+    table.leaderboard tbody tr:hover td,
+    table.leaderboard tbody tr:hover th {
+      background: var(--surface-alt);
+    }
+
+    table.leaderboard tbody tr[data-kind="anchor"] th {
+      color: var(--muted);
+    }
+
+    .bot-link {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      min-block-size: 24px;
+      font-weight: 600;
+      color: inherit;
+      text-align: start;
+    }
+
+    .bot-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+    }
+
+    .badge[data-tier="frontier"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+    .badge[data-tier="free"] { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+    .badge[data-tier="anchor"] { opacity: 0.85; }
+
+    .elo-strong {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Active Games Strip */
+    .active-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .active-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.8rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .active-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .active-players {
+      font-weight: 600;
+      font-size: 0.92rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .active-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-block-start: auto;
+      padding-block-start: 0.35rem;
+    }
+
+    /* Bottom Workspace: Finished Games + Board Replay */
+    .games-workspace {
+      display: grid;
+      grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .games-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scroll-list {
+      max-block-size: 620px;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding-inline-end: 0.25rem;
+    }
+
+    .game-item {
+      inline-size: 100%;
+      text-align: start;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.6rem 0.75rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.85rem;
+    }
+
+    .game-item[data-selected="true"] {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface-alt));
+    }
+
+    .game-item-row {
+      inline-size: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .result-tag {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 0.1rem 0.45rem;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    /* Replay Area */
+    .replay-layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 460px) minmax(240px, 1fr);
+      gap: 1.15rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1200px) {
+      .replay-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      min-inline-size: 0;
+    }
+
+    .player-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.7rem;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .chessboard {
+      inline-size: 100%;
+      aspect-ratio: 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border-radius: 8px;
+      overflow: clip;
+      border: 2px solid var(--border);
+      user-select: none;
+    }
+
+    .square {
+      position: relative;
+      display: grid;
+      place-items: center;
+      background: var(--sq-light);
+    }
+
+    .square[data-dark="true"] {
+      background: var(--sq-dark);
+    }
+
+    .square[data-hl="from"] {
+      background: color-mix(in srgb, var(--sq-hl-from) 72%, var(--sq-light));
+    }
+
+    .square[data-dark="true"][data-hl="from"] {
+      background: color-mix(in srgb, var(--sq-hl-from) 58%, var(--sq-dark));
+    }
+
+    .square[data-hl="to"] {
+      background: color-mix(in srgb, var(--sq-hl-to) 75%, var(--sq-light));
+    }
+
+    .square[data-dark="true"][data-hl="to"] {
+      background: color-mix(in srgb, var(--sq-hl-to) 65%, var(--sq-dark));
+    }
+
+    .coord-rank,
+    .coord-file {
+      position: absolute;
+      font-size: clamp(0.55rem, 1.1vw, 0.72rem);
+      font-weight: 700;
+      opacity: 0.78;
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .coord-rank {
+      inset-block-start: 3px;
+      inset-inline-start: 4px;
+      color: #6b472a;
+    }
+
+    .coord-file {
+      inset-block-end: 3px;
+      inset-inline-end: 4px;
+      color: #6b472a;
+    }
+
+    .square[data-dark="true"] .coord-rank,
+    .square[data-dark="true"] .coord-file {
+      color: #f4e6d0;
+    }
+
+    .piece-glyph {
+      font-size: clamp(1.5rem, 4.1vw, 2.75rem);
+      line-height: 1;
+      display: block;
+      transform: translateY(-2%);
+    }
+
+    .piece-glyph[data-color="w"] {
+      color: #ffffff;
+      text-shadow:
+        -1px -1px 0 #1b1b1b,
+         1px -1px 0 #1b1b1b,
+        -1px  1px 0 #1b1b1b,
+         1px  1px 0 #1b1b1b,
+         0px  2px 3px rgb(0 0 0 / 0.35);
+    }
+
+    .piece-glyph[data-color="b"] {
+      color: #16181d;
+      text-shadow:
+        -0.5px -0.5px 0 rgb(255 255 255 / 0.45),
+         0.5px  0.5px 0 rgb(255 255 255 / 0.45),
+         0px    2px   3px rgb(0 0 0 / 0.25);
+    }
+
+    .replay-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: safe center;
+      gap: 0.4rem;
+    }
+
+    .replay-controls button {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.85rem;
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .scrubber-row input[type="range"] {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+    }
+
+    /* Move list + probabilities side column */
+    .replay-side {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-inline-size: 0;
+    }
+
+    .move-grid {
+      max-block-size: 260px;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+      display: grid;
+      grid-template-columns: auto 1fr 1fr;
+      gap: 0.2rem 0.4rem;
+      padding: 0.55rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .move-num {
+      color: var(--muted);
+      padding: 0.2rem 0.35rem;
+      text-align: end;
+    }
+
+    .move-btn {
+      justify-content: flex-start;
+      padding: 0.2rem 0.5rem;
+      min-block-size: 26px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 0.84rem;
+    }
+
+    .move-btn[data-active="true"] {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .probs-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      padding: 0.7rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.83rem;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 56px 1fr 48px;
+      align-items: center;
+      gap: 0.5rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prob-track {
+      block-size: 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: clip;
+    }
+
+    .prob-fill {
+      block-size: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .empty-state {
+      padding: 1.5rem 1rem;
+      text-align: center;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot {
+        animation: none;
+      }
+      ::view-transition-group(*),
+      ::view-transition-old(*),
+      ::view-transition-new(*) {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>
+          <span>decision-chess</span>
+          <span class="live-pill" id="live-pill" data-active="false">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="live-status-text">Connecting...</span>
+          </span>
+        </h1>
+        <span class="muted" id="sub-status">Anchored Bradley-Terry Elo &amp; Step 1 Win% Drop live view</span>
+      </div>
+      <div class="controls-row">
+        <label class="muted" for="track-select">Track:</label>
+        <select id="track-select" aria-label="Board representation track">
+          <option value="ascii_san_v1" selected>ascii_san_v1 (Primary)</option>
+          <option value="fen_uci_v1">fen_uci_v1</option>
+        </select>
+        <button type="button" id="freeze-btn" aria-pressed="false" title="Freeze Step 0 anchor ratings instead of Joint Global Solve">
+          Freeze Step 0
+        </button>
+        <button type="button" id="refresh-btn">Refresh Now</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Benchmark overview metrics">
+      <div class="kpi-card">
+        <span class="kpi-label">Active Now</span>
+        <span class="kpi-value" id="kpi-active">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Tournament Games</span>
+        <span class="kpi-value" id="kpi-tourn">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Step 0 Anchor Games</span>
+        <span class="kpi-value" id="kpi-step0">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Models Tracked</span>
+        <span class="kpi-value" id="kpi-models">0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total API Spend</span>
+        <span class="kpi-value" id="kpi-cost">$0.0000</span>
+      </div>
+    </section>
+
+    <!-- 1. Model Elo, Win% Loss & Metrics -->
+    <section class="panel" aria-labelledby="sec-leaderboard">
+      <div class="panel-header">
+        <div>
+          <h2 id="sec-leaderboard">1. Model Elo, Win% Drop &amp; Diagnostics</h2>
+          <span class="muted">Click any column header to sort; click a bot name to filter finished games.</span>
+        </div>
+        <div class="pill-group" role="group" aria-label="Filter leaderboard rows">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="model" aria-pressed="false">Models Only</button>
+          <button type="button" data-filter="anchor" aria-pressed="false">Anchors Only</button>
+        </div>
+      </div>
+
+      <div id="sort-status" class="sr-only" role="status"></div>
+
+      <div tabindex="0" role="region" aria-labelledby="leaderboard-caption" class="table-wrapper">
+        <table class="leaderboard" id="leaderboard-table">
+          <caption id="leaderboard-caption">Anchored Elo ratings, Step 1 Win% drop, flip rate, latency, and API spend</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-type="string">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Bot ID <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="string">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Tier <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="number" aria-sort="descending">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Elo <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col">95% CI</th>
+              <th scope="col" data-type="number">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Games <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col">W / D / L</th>
+              <th scope="col" data-type="number">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Score% <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="number">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Win% Drop <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="number">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Top-1% <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="number">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Top-3% <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="number">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Flip% <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="number">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Avg ms <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col" data-type="number">
+                <button type="button" commandfor="leaderboard-table" command="--sort" aria-description="Sortable">
+                  Cost ($) <span class="sort-icon" aria-hidden="true"></span>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. Currently Playing Games -->
+    <section class="panel" aria-labelledby="sec-active">
+      <div class="panel-header">
+        <div>
+          <h2 id="sec-active">2. Currently Playing</h2>
+          <span class="muted">Updates every 2 seconds directly from SQLite as tournament games make moves.</span>
+        </div>
+        <span class="muted" id="active-count-label">0 live</span>
+      </div>
+      <div id="active-container" class="active-grid"></div>
+    </section>
+
+    <!-- 3. Finished Games & Interactive Board Replay -->
+    <section class="games-workspace" aria-label="Finished games and board replay">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>3. Finished Games</h2>
+          <div class="pill-group" role="group" aria-label="Finished games stage filter">
+            <button type="button" data-stage="tournament" aria-pressed="true">Models</button>
+            <button type="button" data-stage="step0" aria-pressed="false">Step 0</button>
+            <button type="button" data-stage="all" aria-pressed="false">All</button>
+          </div>
+        </div>
+        <div class="controls-row">
+          <input type="search" id="bot-search" placeholder="Filter by model or anchor..." aria-label="Filter games by bot name" style="flex: 1 1 180px;">
+          <button type="button" id="clear-bot-search" title="Clear bot filter">Clear</button>
+        </div>
+        <div id="finished-games-list" class="scroll-list" role="region" aria-label="Finished games list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="replay-title">Board Replay</h2>
+            <span class="muted" id="replay-subtitle">Select any finished or live game to inspect moves and autoplay at 1 move/sec.</span>
+          </div>
+          <span class="result-tag" id="replay-result-badge">—</span>
+        </div>
+
+        <div class="replay-layout">
+          <div class="board-column">
+            <div class="player-strip">
+              <span id="top-player-label">Black: —</span>
+              <span class="muted" id="top-player-tag">Black</span>
+            </div>
+
+            <div class="chessboard" id="chessboard" role="img" aria-label="Chessboard position"></div>
+
+            <div class="player-strip">
+              <span id="bottom-player-label">White: —</span>
+              <span class="muted" id="bottom-player-tag">White</span>
+            </div>
+
+            <div class="replay-controls">
+              <button type="button" id="btn-start" title="First position (Home)">⏮</button>
+              <button type="button" id="btn-prev" title="Previous move (Left Arrow)">◀</button>
+              <button type="button" id="btn-play" class="primary" aria-pressed="false" title="Toggle autoplay (Space)">▶ Autoplay (1/s)</button>
+              <button type="button" id="btn-next" title="Next move (Right Arrow)">▶</button>
+              <button type="button" id="btn-end" title="Final position (End)">⏭</button>
+              <select id="speed-select" aria-label="Autoplay speed">
+                <option value="2000">0.5× (2.0s)</option>
+                <option value="1000" selected>1× (1.0s / move)</option>
+                <option value="500">2× (0.5s)</option>
+                <option value="250">4× (0.25s)</option>
+              </select>
+              <button type="button" id="btn-flip" title="Flip board perspective">⇄ Flip</button>
+            </div>
+
+            <div class="scrubber-row">
+              <span id="ply-counter">Ply 0 / 0</span>
+              <input type="range" id="ply-scrubber" min="0" max="0" value="0" aria-label="Scrub through game moves">
+              <span id="last-move-label">—</span>
+            </div>
+          </div>
+
+          <div class="replay-side">
+            <div>
+              <div class="muted" style="margin-block-end: 0.35rem; font-weight: 600;">Move List (click any move to jump)</div>
+              <div id="move-list" class="move-grid"></div>
+            </div>
+
+            <div class="probs-box" id="probs-box">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+                <strong>Model Move Probabilities</strong>
+                <span class="muted" id="ply-meta">—</span>
+              </div>
+              <div id="probs-list" class="muted">Select a move with logged probabilities to inspect the model's top choices.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PIECE_GLYPHS = {
+        K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
+        k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟",
+      };
+      const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+      const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+      const state = {
+        track: "ascii_san_v1",
+        freezeStep0: false,
+        kindFilter: "all",
+        stageFilter: "tournament",
+        botQuery: "",
+        selectedGameId: null,
+        watchingLiveId: null,
+        replay: null,
+        frameIdx: 0,
+        flipped: false,
+        autoplayTimer: null,
+        autoplayMs: 1000,
+        sortColIdx: 2,
+        sortType: "number",
+        sortDir: "descending",
+      };
+
+      // DOM refs
+      const $ = (id) => document.getElementById(id);
+      const table = $("leaderboard-table");
+      const tbody = $("leaderboard-body");
+      const sortStatus = $("sort-status");
+      const boardEl = $("chessboard");
+      const moveListEl = $("move-list");
+      const probsListEl = $("probs-list");
+      const plyMetaEl = $("ply-meta");
+      const scrubber = $("ply-scrubber");
+      const playBtn = $("btn-play");
+
+      // --- Board rendering (64 squares built once, patched cleanly on every ply) ---
+      const squareCells = [];
+      function initBoard() {
+        boardEl.replaceChildren();
+        squareCells.length = 0;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const sq = document.createElement("div");
+            sq.className = "square";
+            const rankLbl = document.createElement("span");
+            rankLbl.className = "coord-rank";
+            const fileLbl = document.createElement("span");
+            fileLbl.className = "coord-file";
+            const glyph = document.createElement("span");
+            glyph.className = "piece-glyph";
+            sq.append(rankLbl, fileLbl, glyph);
+            boardEl.append(sq);
+            squareCells.push({ sq, rankLbl, fileLbl, glyph });
+          }
+        }
+        renderBoardFen("8/8/8/8/8/8/8/8 w - - 0 1", null, null);
+      }
+
+      function parseFenBoard(fen) {
+        const placement = (fen || "8/8/8/8/8/8/8/8").split(" ")[0];
+        const grid = [];
+        for (const rankStr of placement.split("/")) {
+          const row = [];
+          for (const ch of rankStr) {
+            if (ch >= "1" && ch <= "8") {
+              for (let k = 0; k < Number(ch); k++) row.push(null);
+            } else {
+              row.push(ch);
+            }
+          }
+          grid.push(row);
+        }
+        return grid;
+      }
+
+      function renderBoardFen(fen, fromSq, toSq) {
+        const grid = parseFenBoard(fen);
+        for (let visualR = 0; visualR < 8; visualR++) {
+          for (let visualC = 0; visualC < 8; visualC++) {
+            const boardR = state.flipped ? 7 - visualR : visualR;
+            const boardC = state.flipped ? 7 - visualC : visualC;
+            const cell = squareCells[visualR * 8 + visualC];
+            const rankNum = 8 - boardR;
+            const sqName = FILES[boardC] + String(rankNum);
+            const isDark = (boardR + boardC) % 2 === 1;
+
+            cell.sq.dataset.dark = String(isDark);
+            if (sqName === toSq) {
+              cell.sq.dataset.hl = "to";
+            } else if (sqName === fromSq) {
+              cell.sq.dataset.hl = "from";
+            } else {
+              delete cell.sq.dataset.hl;
+            }
+
+            cell.rankLbl.textContent = visualC === 0 ? String(rankNum) : "";
+            cell.fileLbl.textContent = visualR === 7 ? FILES[boardC] : "";
+
+            const piece = grid[boardR]?.[boardC] || null;
+            if (piece && PIECE_GLYPHS[piece]) {
+              cell.glyph.textContent = PIECE_GLYPHS[piece];
+              cell.glyph.dataset.color = piece === piece.toUpperCase() ? "w" : "b";
+            } else {
+              cell.glyph.textContent = "";
+              delete cell.glyph.dataset.color;
+            }
+          }
+        }
+      }
+
+      function updatePlayerStrips() {
+        const rep = state.replay;
+        if (!rep) {
+          $("top-player-label").textContent = "Black: —";
+          $("bottom-player-label").textContent = "White: —";
+          return;
+        }
+        if (state.flipped) {
+          $("top-player-label").textContent = rep.white_id;
+          $("top-player-tag").textContent = "White";
+          $("bottom-player-label").textContent = rep.black_id;
+          $("bottom-player-tag").textContent = "Black";
+        } else {
+          $("top-player-label").textContent = rep.black_id;
+          $("top-player-tag").textContent = "Black";
+          $("bottom-player-label").textContent = rep.white_id;
+          $("bottom-player-tag").textContent = "White";
+        }
+      }
+
+      // --- Autoplay & Frame Navigation ---
+      function stopAutoplay() {
+        if (state.autoplayTimer !== null) {
+          clearInterval(state.autoplayTimer);
+          state.autoplayTimer = null;
+        }
+        playBtn.setAttribute("aria-pressed", "false");
+        playBtn.textContent = "▶ Autoplay (1/s)";
+      }
+
+      function startAutoplay() {
+        if (!state.replay || !state.replay.frames.length) return;
+        stopAutoplay();
+        if (state.frameIdx >= state.replay.frames.length - 1) {
+          goToFrame(0);
+        }
+        playBtn.setAttribute("aria-pressed", "true");
+        playBtn.textContent = "⏸ Pause";
+        state.autoplayTimer = setInterval(() => {
+          if (!state.replay) {
+            stopAutoplay();
+            return;
+          }
+          if (state.frameIdx >= state.replay.frames.length - 1) {
+            stopAutoplay();
+            return;
+          }
+          goToFrame(state.frameIdx + 1);
+        }, state.autoplayMs);
+      }
+
+      function goToFrame(idx) {
+        if (!state.replay || !state.replay.frames.length) return;
+        const maxIdx = state.replay.frames.length - 1;
+        state.frameIdx = Math.max(0, Math.min(idx, maxIdx));
+        const frame = state.replay.frames[state.frameIdx];
+
+        renderBoardFen(frame.fen, frame.from_sq, frame.to_sq);
+        scrubber.max = String(maxIdx);
+        scrubber.value = String(state.frameIdx);
+        $("ply-counter").textContent = `Ply ${frame.ply} / ${state.replay.ply_count}`;
+        $("last-move-label").textContent = frame.san
+          ? `${frame.side === "white" ? "W" : "B"}: ${frame.san} (${frame.uci})`
+          : "Start (8-ply book)";
+
+        // Highlight active move button and keep it in view inside the move list.
+        for (const btn of moveListEl.querySelectorAll(".move-btn")) {
+          const isCur = Number(btn.dataset.frameIdx) === state.frameIdx;
+          btn.dataset.active = String(isCur);
+          if (isCur) {
+            btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }
+        }
+
+        // Render top move probabilities & latency/cost for this ply.
+        const metaParts = [];
+        if (frame.bot_id) metaParts.push(frame.bot_id);
+        if (frame.latency_ms != null) metaParts.push(`${Math.round(frame.latency_ms)} ms`);
+        if (frame.cost_usd != null && frame.cost_usd > 0) metaParts.push(`$${frame.cost_usd.toFixed(5)}`);
+        plyMetaEl.textContent = metaParts.length ? metaParts.join(" · ") : "—";
+
+        probsListEl.replaceChildren();
+        if (!frame.top_probs || !frame.top_probs.length) {
+          const p = document.createElement("div");
+          p.className = "muted";
+          p.textContent = frame.ply === 0
+            ? "Initial opening position."
+            : "No probability distribution logged for this ply.";
+          probsListEl.append(p);
+        } else {
+          for (const item of frame.top_probs) {
+            const row = document.createElement("div");
+            row.className = "prob-row";
+
+            const lbl = document.createElement("span");
+            lbl.textContent = item.san;
+            if (item.uci === frame.uci) lbl.style.fontWeight = "700";
+
+            const track = document.createElement("div");
+            track.className = "prob-track";
+            const fill = document.createElement("div");
+            fill.className = "prob-fill";
+            fill.style.inlineSize = `${Math.max(1, Math.min(100, item.prob * 100)).toFixed(1)}%`;
+            track.append(fill);
+
+            const pct = document.createElement("span");
+            pct.style.textAlign = "end";
+            pct.textContent = `${(item.prob * 100).toFixed(1)}%`;
+
+            row.append(lbl, track, pct);
+            probsListEl.append(row);
+          }
+        }
+      }
+
+      function buildMoveList(frames) {
+        moveListEl.replaceChildren();
+        if (!frames || frames.length <= 1) {
+          const empty = document.createElement("span");
+          empty.className = "muted";
+          empty.style.gridColumn = "1 / -1";
+          empty.textContent = "Waiting for moves...";
+          moveListEl.append(empty);
+          return;
+        }
+        for (let i = 1; i < frames.length; i += 2) {
+          const moveNo = Math.floor((i - 1) / 2) + 1;
+          const numEl = document.createElement("span");
+          numEl.className = "move-num";
+          numEl.textContent = `${moveNo}.`;
+          moveListEl.append(numEl);
+
+          for (const offset of [0, 1]) {
+            const fIdx = i + offset;
+            if (fIdx < frames.length) {
+              const f = frames[fIdx];
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "move-btn";
+              btn.dataset.frameIdx = String(fIdx);
+              btn.textContent = f.san || f.uci || "?";
+              btn.addEventListener("click", () => {
+                stopAutoplay();
+                goToFrame(fIdx);
+              });
+              moveListEl.append(btn);
+            } else {
+              const spacer = document.createElement("span");
+              moveListEl.append(spacer);
+            }
+          }
+        }
+      }
+
+      async function loadGameReplay(gameId, { autoStart = false, isLive = false } = {}) {
+        stopAutoplay();
+        state.selectedGameId = gameId;
+        state.watchingLiveId = isLive ? gameId : null;
+
+        const resp = await fetch(`/api/games/${encodeURIComponent(gameId)}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        state.replay = data;
+
+        $("replay-title").textContent = `${data.white_id} vs ${data.black_id}`;
+        $("replay-subtitle").textContent =
+          `${data.opening_id} · ${data.stage} · ${data.termination_reason} (${data.ply_count} plies)`;
+        $("replay-result-badge").textContent = data.live ? "LIVE" : data.result;
+
+        updatePlayerStrips();
+        buildMoveList(data.frames);
+        goToFrame(data.live ? data.frames.length - 1 : 0);
+
+        for (const item of $("finished-games-list").querySelectorAll(".game-item")) {
+          item.dataset.selected = String(item.dataset.gameId === gameId);
+        }
+        if (autoStart && !data.live && data.frames.length > 1) {
+          startAutoplay();
+        }
+      }
+
+      // --- Sortable Table (Modern Web Guidance: invoker commands + click fallback + moveBefore) ---
+      function reorderRows(orderedRows) {
+        const useMoveBefore = "moveBefore" in Element.prototype;
+        const apply = () => {
+          for (const row of orderedRows) {
+            if (useMoveBefore) {
+              tbody.moveBefore(row, null);
+            } else {
+              tbody.append(row);
+            }
+          }
+        };
+        if (typeof table.startViewTransition === "function" && orderedRows.length <= 40) {
+          table.startViewTransition(apply);
+        } else {
+          apply();
+        }
+      }
+
+      function applyCurrentSort({ announce = false, label = "" } = {}) {
+        const rows = [...tbody.rows];
+        const factor = state.sortDir === "ascending" ? 1 : -1;
+        const idx = state.sortColIdx;
+        const type = state.sortType;
+
+        rows.sort((a, b) => {
+          const ca = a.cells[idx];
+          const cb = b.cells[idx];
+          const va = ca?.dataset.value ?? ca?.textContent.trim() ?? "";
+          const vb = cb?.dataset.value ?? cb?.textContent.trim() ?? "";
+          if (type === "number") {
+            const na = Number(va);
+            const nb = Number(vb);
+            const aNan = Number.isNaN(na);
+            const bNan = Number.isNaN(nb);
+            if (aNan && bNan) return 0;
+            if (aNan) return 1;
+            if (bNan) return -1;
+            return factor * (na - nb);
+          }
+          return factor * collator.compare(va, vb);
+        });
+
+        reorderRows(rows);
+        if (announce) {
+          sortStatus.textContent = `Sorted by ${label}, ${state.sortDir}, ${rows.length} rows`;
+        }
+      }
+
+      function sortByButton(button) {
+        const th = button.closest("th");
+        if (!th) return;
+        const nextDir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+        for (const header of table.tHead.rows[0].cells) {
+          header.removeAttribute("aria-sort");
+        }
+        th.setAttribute("aria-sort", nextDir);
+        state.sortColIdx = th.cellIndex;
+        state.sortType = th.dataset.type || "string";
+        state.sortDir = nextDir;
+        applyCurrentSort({ announce: true, label: button.textContent.trim() });
+      }
+
+      table.addEventListener("command", (event) => {
+        if (event.command === "--sort") {
+          sortByButton(event.source);
+        }
+      });
+
+      if (!("commandForElement" in HTMLButtonElement.prototype)) {
+        for (const btn of table.tHead.querySelectorAll('button[command="--sort"]')) {
+          btn.addEventListener("click", () => sortByButton(btn));
+        }
+      }
+
+      // --- Leaderboard incremental DOM patching (preserves row identity & focus) ---
+      const rowMap = new Map();
+
+      function createLeaderboardRow(row) {
+        const tr = document.createElement("tr");
+        tr.dataset.botId = row.bot_id;
+        tr.dataset.kind = row.kind;
+
+        const th = document.createElement("th");
+        th.scope = "row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "bot-link";
+        btn.addEventListener("click", () => {
+          state.botQuery = row.bot_id;
+          $("bot-search").value = row.bot_id;
+          if (row.kind === "anchor" && state.stageFilter === "tournament") {
+            setStageFilter("all");
+          } else {
+            refreshFinishedGames();
+          }
+        });
+        th.append(btn);
+        tr.append(th);
+
+        for (let i = 0; i < 12; i++) {
+          tr.append(document.createElement("td"));
+        }
+        return tr;
+      }
+
+      function patchLeaderboardRow(tr, row) {
+        tr.dataset.kind = row.kind;
+        const hidden = state.kindFilter !== "all" && row.kind !== state.kindFilter;
+        tr.hidden = hidden;
+
+        const th = tr.cells[0];
+        th.dataset.value = row.bot_id;
+        th.firstElementChild.textContent = row.bot_id;
+
+        const tierCell = tr.cells[1];
+        tierCell.dataset.value = row.tier;
+        tierCell.replaceChildren();
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        badge.dataset.tier = row.tier;
+        badge.textContent = row.tier;
+        tierCell.append(badge);
+
+        const eloCell = tr.cells[2];
+        eloCell.dataset.value = row.elo != null ? String(row.elo) : "NaN";
+        eloCell.textContent = row.elo != null ? row.elo.toFixed(1) : "—";
+        eloCell.className = row.kind === "model" && row.elo != null ? "elo-strong" : "";
+
+        const ciCell = tr.cells[3];
+        ciCell.textContent = row.is_fixed
+          ? "ANCHOR"
+          : (row.ci_low != null && row.ci_high != null ? `[${row.ci_low}, ${row.ci_high}]` : "—");
+
+        const gamesCell = tr.cells[4];
+        gamesCell.dataset.value = String(row.games);
+        gamesCell.textContent = String(row.games);
+
+        tr.cells[5].textContent = row.games ? `${row.wins}/${row.draws}/${row.losses}` : "—";
+
+        const scoreCell = tr.cells[6];
+        scoreCell.dataset.value = row.score_pct != null ? String(row.score_pct) : "NaN";
+        scoreCell.textContent = row.score_pct != null ? `${row.score_pct.toFixed(1)}%` : "—";
+
+        const dropCell = tr.cells[7];
+        dropCell.dataset.value = row.win_pct_drop != null ? String(row.win_pct_drop) : "NaN";
+        dropCell.textContent = row.win_pct_drop != null ? `${row.win_pct_drop.toFixed(2)}%` : "—";
+
+        const t1Cell = tr.cells[8];
+        t1Cell.dataset.value = row.top1_pct != null ? String(row.top1_pct) : "NaN";
+        t1Cell.textContent = row.top1_pct != null ? `${row.top1_pct.toFixed(1)}%` : "—";
+
+        const t3Cell = tr.cells[9];
+        t3Cell.dataset.value = row.top3_pct != null ? String(row.top3_pct) : "NaN";
+        t3Cell.textContent = row.top3_pct != null ? `${row.top3_pct.toFixed(1)}%` : "—";
+
+        const flipCell = tr.cells[10];
+        flipCell.dataset.value = row.order_flip_rate != null ? String(row.order_flip_rate) : "NaN";
+        flipCell.textContent = row.order_flip_rate != null ? `${row.order_flip_rate.toFixed(1)}%` : "—";
+
+        const msCell = tr.cells[11];
+        msCell.dataset.value = row.avg_latency_ms != null ? String(row.avg_latency_ms) : "NaN";
+        msCell.textContent = row.avg_latency_ms != null ? String(Math.round(row.avg_latency_ms)) : "—";
+
+        const costCell = tr.cells[12];
+        costCell.dataset.value = String(row.total_cost_usd);
+        costCell.textContent = `$${row.total_cost_usd.toFixed(4)}`;
+      }
+
+      // --- Data Refresh Loops ---
+      async function refreshOverview() {
+        const qs = new URLSearchParams({
+          track: state.track,
+          freeze_step0: state.freezeStep0 ? "1" : "0",
+        });
+        const resp = await fetch(`/api/overview?${qs}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        $("kpi-active").textContent = String(data.summary.active_games);
+        $("kpi-tourn").textContent = String(data.summary.tournament_games);
+        $("kpi-step0").textContent = String(data.summary.step0_games);
+        $("kpi-models").textContent = String(data.summary.models_tracked);
+        $("kpi-cost").textContent = `$${data.summary.total_cost_usd.toFixed(4)}`;
+
+        const livePill = $("live-pill");
+        livePill.dataset.active = String(data.summary.active_games > 0);
+        $("live-status-text").textContent = data.summary.active_games > 0
+          ? `${data.summary.active_games} Live`
+          : "Idle · Auto-refresh";
+        $("sub-status").textContent =
+          `Track: ${data.track} · White adv: ${data.summary.white_advantage_elo >= 0 ? "+" : ""}${data.summary.white_advantage_elo} Elo · Updated ${data.updated_at.slice(11, 19)} UTC`;
+
+        const seen = new Set();
+        for (const row of data.leaderboard) {
+          seen.add(row.bot_id);
+          let tr = rowMap.get(row.bot_id);
+          if (!tr) {
+            tr = createLeaderboardRow(row);
+            rowMap.set(row.bot_id, tr);
+            tbody.append(tr);
+          }
+          patchLeaderboardRow(tr, row);
+        }
+        for (const [id, tr] of rowMap.entries()) {
+          if (!seen.has(id)) {
+            tr.remove();
+            rowMap.delete(id);
+          }
+        }
+        applyCurrentSort({ announce: false });
+      }
+
+      async function refreshActiveGames() {
+        const resp = await fetch("/api/active");
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const games = data.active_games || [];
+        $("active-count-label").textContent = `${games.length} live`;
+
+        const container = $("active-container");
+        container.replaceChildren();
+        if (!games.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.gridColumn = "1 / -1";
+          empty.textContent = "No games currently in progress. Start `uv run dchess tournament ...` and live games will appear here automatically.";
+          container.append(empty);
+          return;
+        }
+
+        for (const g of games) {
+          const card = document.createElement("article");
+          card.className = "active-card";
+
+          const top = document.createElement("div");
+          top.className = "active-card-top";
+          const metaLeft = document.createElement("span");
+          metaLeft.textContent = `${g.opening_id} · ${g.stage}`;
+          const metaRight = document.createElement("span");
+          metaRight.textContent = `Ply ${g.ply_count} · ${Math.round(g.elapsed_s)}s`;
+          top.append(metaLeft, metaRight);
+
+          const players = document.createElement("div");
+          players.className = "active-players";
+          const w = document.createElement("span");
+          w.textContent = `♔ ${g.white_id}`;
+          const b = document.createElement("span");
+          b.textContent = `♚ ${g.black_id}`;
+          players.append(w, b);
+
+          const footer = document.createElement("div");
+          footer.className = "active-footer";
+          const lastMove = document.createElement("span");
+          lastMove.className = "muted";
+          lastMove.textContent = g.last_move_san ? `Last: ${g.last_move_san}` : "Opening...";
+
+          const watchBtn = document.createElement("button");
+          watchBtn.type = "button";
+          watchBtn.textContent = "Watch Live";
+          watchBtn.addEventListener("click", () => loadGameReplay(g.game_id, { isLive: true }));
+          footer.append(lastMove, watchBtn);
+
+          card.append(top, players, footer);
+          container.append(card);
+
+          // If user is currently watching this live game, refresh its live board position.
+          if (state.watchingLiveId === g.game_id) {
+            loadGameReplay(g.game_id, { isLive: true });
+          }
+        }
+      }
+
+      let lastFinishedSignature = "";
+      async function refreshFinishedGames(force = false) {
+        const qs = new URLSearchParams({
+          track: state.track,
+          stage: state.stageFilter,
+          limit: "150",
+        });
+        if (state.botQuery.trim()) {
+          qs.set("bot", state.botQuery.trim());
+        }
+        const resp = await fetch(`/api/games?${qs}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const games = data.games || [];
+
+        const sig = games.map((g) => g.game_id).join(",");
+        if (!force && sig === lastFinishedSignature) return;
+        lastFinishedSignature = sig;
+
+        const list = $("finished-games-list");
+        list.replaceChildren();
+        if (!games.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "No finished games match this filter yet.";
+          list.append(empty);
+          return;
+        }
+
+        for (const g of games) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "game-item";
+          btn.dataset.gameId = g.game_id;
+          btn.dataset.selected = String(g.game_id === state.selectedGameId);
+
+          const top = document.createElement("div");
+          top.className = "game-item-row";
+          const matchup = document.createElement("strong");
+          matchup.textContent = `${g.white_id} vs ${g.black_id}`;
+          const res = document.createElement("span");
+          res.className = "result-tag";
+          res.textContent = g.result;
+          top.append(matchup, res);
+
+          const botRow = document.createElement("div");
+          botRow.className = "game-item-row muted";
+          const info = document.createElement("span");
+          info.textContent = `${g.termination_reason} · ${g.ply_count} plies · ${g.opening_id}`;
+          const ts = document.createElement("span");
+          ts.textContent = g.created_at ? g.created_at.slice(11, 19) : "";
+          botRow.append(info, ts);
+
+          btn.append(top, botRow);
+          btn.addEventListener("click", () => loadGameReplay(g.game_id, { autoStart: false }));
+          list.append(btn);
+        }
+
+        // Auto-select the newest finished game on initial page load.
+        if (!state.selectedGameId && games.length) {
+          loadGameReplay(games[0].game_id, { autoStart: false });
+        }
+      }
+
+      async function refreshAll(forceList = false) {
+        try {
+          await Promise.all([
+            refreshOverview(),
+            refreshActiveGames(),
+            refreshFinishedGames(forceList),
+          ]);
+        } catch (_err) {
+          $("live-status-text").textContent = "Reconnecting...";
+        }
+      }
+
+      // --- UI Event Bindings ---
+      function setStageFilter(stage) {
+        state.stageFilter = stage;
+        for (const b of document.querySelectorAll("button[data-stage]")) {
+          b.setAttribute("aria-pressed", String(b.dataset.stage === stage));
+        }
+        refreshFinishedGames(true);
+      }
+
+      for (const btn of document.querySelectorAll("button[data-filter]")) {
+        btn.addEventListener("click", () => {
+          state.kindFilter = btn.dataset.filter;
+          for (const b of document.querySelectorAll("button[data-filter]")) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          }
+          for (const tr of rowMap.values()) {
+            tr.hidden = state.kindFilter !== "all" && tr.dataset.kind !== state.kindFilter;
+          }
+        });
+      }
+
+      for (const btn of document.querySelectorAll("button[data-stage]")) {
+        btn.addEventListener("click", () => setStageFilter(btn.dataset.stage));
+      }
+
+      $("track-select").addEventListener("change", (e) => {
+        state.track = e.target.value;
+        refreshAll(true);
+      });
+
+      $("freeze-btn").addEventListener("click", (e) => {
+        state.freezeStep0 = !state.freezeStep0;
+        e.currentTarget.setAttribute("aria-pressed", String(state.freezeStep0));
+        refreshOverview();
+      });
+
+      $("refresh-btn").addEventListener("click", () => refreshAll(true));
+
+      $("bot-search").addEventListener("input", (e) => {
+        state.botQuery = e.target.value;
+        refreshFinishedGames(true);
+      });
+
+      $("clear-bot-search").addEventListener("click", () => {
+        state.botQuery = "";
+        $("bot-search").value = "";
+        refreshFinishedGames(true);
+      });
+
+      $("btn-start").addEventListener("click", () => { stopAutoplay(); goToFrame(0); });
+      $("btn-prev").addEventListener("click", () => { stopAutoplay(); goToFrame(state.frameIdx - 1); });
+      $("btn-next").addEventListener("click", () => { stopAutoplay(); goToFrame(state.frameIdx + 1); });
+      $("btn-end").addEventListener("click", () => {
+        stopAutoplay();
+        if (state.replay) goToFrame(state.replay.frames.length - 1);
+      });
+      playBtn.addEventListener("click", () => {
+        if (state.autoplayTimer !== null) stopAutoplay();
+        else startAutoplay();
+      });
+      $("speed-select").addEventListener("change", (e) => {
+        state.autoplayMs = Number(e.target.value) || 1000;
+        if (state.autoplayTimer !== null) startAutoplay();
+      });
+      $("btn-flip").addEventListener("click", () => {
+        state.flipped = !state.flipped;
+        updatePlayerStrips();
+        if (state.replay && state.replay.frames[state.frameIdx]) {
+          const f = state.replay.frames[state.frameIdx];
+          renderBoardFen(f.fen, f.from_sq, f.to_sq);
+        }
+      });
+      scrubber.addEventListener("input", (e) => {
+        stopAutoplay();
+        goToFrame(Number(e.target.value));
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stopAutoplay();
+          goToFrame(state.frameIdx - 1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stopAutoplay();
+          goToFrame(state.frameIdx + 1);
+        } else if (e.key === " ") {
+          e.preventDefault();
+          if (state.autoplayTimer !== null) stopAutoplay();
+          else startAutoplay();
+        }
+      });
+
+      initBoard();
+      refreshAll(true);
+      setInterval(() => refreshAll(false), 2000);
+    })();
+  </script>
+</body>
+</html>
