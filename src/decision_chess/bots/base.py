@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Self
 
 import chess
 
@@ -31,11 +31,11 @@ class BotAdapter(ABC):
     def __init__(self, bot_id: str) -> None:
         self.bot_id = bot_id
 
-    def __enter__(self) -> BotAdapter:
+    def __enter__(self) -> Self:
         self.open()
         return self
 
-    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
         self.close()
 
     def open(self) -> None:

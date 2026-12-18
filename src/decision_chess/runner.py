@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import atexit
 import hashlib
+import logging
 import random
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import chess
 import chess.pgn
@@ -228,11 +229,12 @@ _WORKER_BOTS: dict[str, BotAdapter] = {}
 
 
 def _worker_shutdown() -> None:
+    logger = logging.getLogger(__name__)
     for bot in _WORKER_BOTS.values():
         try:
             bot.close()
-        except Exception:
-            pass
+        except OSError:
+            logger.debug("Error closing worker bot %s", bot.bot_id, exc_info=True)
     _WORKER_BOTS.clear()
 
 
