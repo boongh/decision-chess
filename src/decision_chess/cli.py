@@ -27,6 +27,7 @@ from decision_chess.bots.openrouter import (
     load_model_specs,
 )
 from decision_chess.dashboard import DashboardDataProvider, create_dashboard_server
+from decision_chess.export_site import export_static_site
 from decision_chess.openings import generate_balanced_openings, load_openings, save_openings
 from decision_chess.probes import (
     ProbeBotSummary,
@@ -492,6 +493,27 @@ def _cmd_export_pgn(args: argparse.Namespace) -> None:
     console.print(f"[green]Exported {n} games to {args.out}[/]")
 
 
+def _cmd_export_site(args: argparse.Namespace) -> None:
+    summary = export_static_site(
+        db_path=args.db,
+        out_dir=args.out,
+        track=args.track,
+        include_step0_games=args.include_step0_games,
+        freeze_step0=args.freeze_step0,
+        clean=args.clean,
+        models_config=args.models_config,
+        local_config=args.local_config,
+        probes_path=args.probes,
+    )
+    kb = summary.total_bytes / 1024.0
+    console.print(
+        f"[green]Exported static site data to {summary.out_dir}[/]: "
+        f"{summary.models_count} models, {summary.anchors_count} anchors, "
+        f"{summary.games_exported} games (.json + .pgn), "
+        f"{summary.probe_rows_exported} probe rows ({kb:.1f} KB total)"
+    )
+
+
 def _cmd_dashboard(args: argparse.Namespace) -> None:
     provider = DashboardDataProvider(
         db_path=args.db,
@@ -609,6 +631,29 @@ def build_parser() -> argparse.ArgumentParser:
     p_pgn.add_argument("--stages", type=str, default=None)
     p_pgn.add_argument("--track", type=str, default=None)
     p_pgn.set_defaults(func=_cmd_export_pgn)
+
+    p_site = sub.add_parser(
+        "export-site",
+        help="Dump static JSON/PGN assets for Astro / Cloudflare Workers Static Assets.",
+    )
+    p_site.add_argument("--db", type=Path, default=DEFAULT_DB)
+    p_site.add_argument("--out", type=Path, default=Path("web/public"))
+    p_site.add_argument("--track", type=str, default=PRIMARY_TRACK, choices=["ascii_san_v1", "fen_uci_v1"])
+    p_site.add_argument("--models-config", type=Path, default=DEFAULT_MODELS_CONFIG)
+    p_site.add_argument("--local-config", type=Path, default=DEFAULT_CONFIG)
+    p_site.add_argument("--probes", type=Path, default=DEFAULT_PROBES)
+    p_site.add_argument(
+        "--include-step0-games",
+        action="store_true",
+        help="Also export per-game JSON/PGN files for all Step 0 local anchor games.",
+    )
+    p_site.add_argument("--freeze-step0", action="store_true")
+    p_site.add_argument(
+        "--clean",
+        action="store_true",
+        help="Remove existing files in <out>/games/ before exporting.",
+    )
+    p_site.set_defaults(func=_cmd_export_site)
 
     p_gp = sub.add_parser("generate-probes", help="Generate Stockfish-graded Step 1 probe positions.")
     p_gp.add_argument("--stockfish", type=Path, default=DEFAULT_STOCKFISH)
