@@ -37,14 +37,14 @@ def _render_solve_result(res: SolveResult) -> None:
     table = Table(
         title=f"Anchored Elo Ratings ({res.total_games} games | White adv: {res.white_advantage_elo:+.1f} Elo)"
     )
-    table.add_column("Bot ID", style="bold")
-    table.add_column("Elo", justify="right", style="cyan")
-    table.add_column("95% CI", justify="right")
-    table.add_column("SE", justify="right")
-    table.add_column("Games", justify="right")
-    table.add_column("W / D / L", justify="right")
-    table.add_column("Score%", justify="right")
-    table.add_column("Draw%", justify="right")
+    table.add_column("Bot ID", style="bold", no_wrap=True)
+    table.add_column("Elo", justify="right", style="cyan", no_wrap=True)
+    table.add_column("95% CI", justify="right", no_wrap=True)
+    table.add_column("SE", justify="right", no_wrap=True)
+    table.add_column("Games", justify="right", no_wrap=True)
+    table.add_column("W / D / L", justify="right", no_wrap=True)
+    table.add_column("Score%", justify="right", no_wrap=True)
+    table.add_column("Draw%", justify="right", no_wrap=True)
 
     for r in res.ratings:
         ci_str = "ANCHOR" if r.is_fixed else f"[{r.ci_low:.0f}, {r.ci_high:.0f}]"

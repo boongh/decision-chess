@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import atexit
 import hashlib
 import logging
+import multiprocessing as mp
 import random
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -221,43 +220,39 @@ def plan_banded_ladder_tasks(
     return tasks
 
 
-# --- Multiprocessing worker state (keeps engine subprocesses warm per worker) ---
-
-_WORKER_SPECS: dict[str, BotSpec] = {}
-_WORKER_SF_PATH: str = ""
-_WORKER_BOTS: dict[str, BotAdapter] = {}
+# --- Multiprocessing worker loop (explicit try/finally closes UCI engines cleanly) ---
 
 
-def _worker_shutdown() -> None:
+def _worker_loop(
+    task_queue: mp.Queue,
+    result_queue: mp.Queue,
+    specs: list[BotSpec],
+    stockfish_path: str,
+) -> None:
     logger = logging.getLogger(__name__)
-    for bot in _WORKER_BOTS.values():
-        try:
-            bot.close()
-        except OSError:
-            logger.debug("Error closing worker bot %s", bot.bot_id, exc_info=True)
-    _WORKER_BOTS.clear()
-
-
-def _worker_init(specs: list[BotSpec], stockfish_path: str) -> None:
-    global _WORKER_SPECS, _WORKER_SF_PATH
-    _WORKER_SPECS = {s.bot_id: s for s in specs}
-    _WORKER_SF_PATH = stockfish_path
-    atexit.register(_worker_shutdown)
-
-
-def _get_worker_bot(bot_id: str) -> BotAdapter:
-    bot = _WORKER_BOTS.get(bot_id)
-    if bot is None:
-        bot = build_bot(_WORKER_SPECS[bot_id], _WORKER_SF_PATH)
-        bot.open()
-        _WORKER_BOTS[bot_id] = bot
-    return bot
-
-
-def _worker_run_task(task: MatchTask) -> tuple[GameRecord, list[PlyRecord]]:
-    white = _get_worker_bot(task.white_id)
-    black = _get_worker_bot(task.black_id)
-    return play_game(white, black, task)
+    spec_map = {s.bot_id: s for s in specs}
+    bots: dict[str, BotAdapter] = {}
+    try:
+        while True:
+            task = task_queue.get()
+            if task is None:
+                break
+            try:
+                for bid in (task.white_id, task.black_id):
+                    if bid not in bots:
+                        b = build_bot(spec_map[bid], stockfish_path)
+                        b.open()
+                        bots[bid] = b
+                rec, plies = play_game(bots[task.white_id], bots[task.black_id], task)
+                result_queue.put(("ok", rec, plies))
+            except Exception as exc:  # noqa: BLE001 — forward worker errors cleanly to parent
+                result_queue.put(("err", repr(exc), None))
+    finally:
+        for bot in bots.values():
+            try:
+                bot.close()
+            except OSError:
+                logger.debug("Error closing worker bot %s", bot.bot_id, exc_info=True)
 
 
 def run_match_tasks(
@@ -294,17 +289,49 @@ def run_match_tasks(
                 b.close()
         return completed
 
-    with ProcessPoolExecutor(
-        max_workers=workers,
-        initializer=_worker_init,
-        initargs=(specs, str(stockfish_path)),
-    ) as pool:
-        futures = [pool.submit(_worker_run_task, task) for task in tasks]
-        for fut in as_completed(futures):
-            rec, plies = fut.result()
+    ctx = mp.get_context("spawn")
+    n_workers = min(workers, len(tasks))
+    task_q: mp.Queue = ctx.Queue()
+    result_q: mp.Queue = ctx.Queue()
+
+    for task in tasks:
+        task_q.put(task)
+    for _ in range(n_workers):
+        task_q.put(None)
+
+    procs = [
+        ctx.Process(
+            target=_worker_loop,
+            args=(task_q, result_q, specs, str(stockfish_path)),
+        )
+        for _ in range(n_workers)
+    ]
+    for proc in procs:
+        proc.start()
+
+    first_err: str | None = None
+    try:
+        for _ in range(len(tasks)):
+            status, payload, plies = result_q.get()
+            if status == "err":
+                if first_err is None:
+                    first_err = str(payload)
+                continue
+            rec: GameRecord = payload
             store.save_game(rec, plies or None)
             completed.append(rec)
             if on_game_complete:
                 on_game_complete(rec)
+    finally:
+        for proc in procs:
+            proc.join(timeout=15)
+            if proc.is_alive():
+                proc.terminate()
+                proc.join(timeout=5)
+        task_q.close()
+        result_q.close()
+
+    if first_err is not None:
+        raise RuntimeError(f"Worker error during match execution: {first_err}")
 
     return completed
