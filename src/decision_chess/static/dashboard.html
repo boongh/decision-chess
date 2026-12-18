@@ -4,24 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>decision-chess — Live Benchmark Dashboard</title>
+  <title>DecisionChess — Live Benchmark Dashboard</title>
   <style>
     :root {
-      /* Raw light/dark design tokens */
-      --bg-light: #f6f7f9;
-      --bg-dark: #0f1217;
+      /* Raw light/dark design tokens (pastel pink accent) */
+      --bg-light: #faf8f9;
+      --bg-dark: #141213;
       --surface-light: #ffffff;
-      --surface-dark: #171b22;
-      --surface-alt-light: #eef1f5;
-      --surface-alt-dark: #1f2530;
-      --border-light: #d6dce5;
-      --border-dark: #2c3444;
-      --text-light: #141923;
-      --text-dark: #e8edf5;
-      --muted-light: #526075;
-      --muted-dark: #94a3b8;
-      --accent-light: #1d5fd6;
-      --accent-dark: #63a4ff;
+      --surface-dark: #1c191b;
+      --surface-alt-light: #f3edf0;
+      --surface-alt-dark: #262124;
+      --border-light: #e2d8dd;
+      --border-dark: #352d31;
+      --text-light: #1c1719;
+      --text-dark: #f2ecef;
+      --muted-light: #786a70;
+      --muted-dark: #a899a0;
+      --accent-light: #c4567e;
+      --accent-dark: #f4a9c4;
       --good-light: #137a43;
       --good-dark: #4ade80;
       --warn-light: #b45309;
@@ -851,7 +851,7 @@
     <header class="top-bar">
       <div class="brand">
         <h1>
-          <span>decision-chess</span>
+          <span>DecisionChess</span>
           <span class="live-pill" id="live-pill" data-active="false">
             <span class="live-dot" aria-hidden="true"></span>
             <span id="live-status-text">Connecting...</span>
@@ -888,10 +888,6 @@
       <div class="kpi-card">
         <span class="kpi-label">Models Tracked</span>
         <span class="kpi-value" id="kpi-models">0</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Total API Spend</span>
-        <span class="kpi-value" id="kpi-cost">$0.0000</span>
       </div>
     </section>
 
@@ -1554,7 +1550,6 @@
         $("kpi-tourn").textContent = String(data.summary.tournament_games);
         $("kpi-step0").textContent = String(data.summary.step0_games);
         $("kpi-models").textContent = String(data.summary.models_tracked);
-        $("kpi-cost").textContent = `$${data.summary.total_cost_usd.toFixed(4)}`;
 
         const livePill = $("live-pill");
         livePill.dataset.active = String(data.summary.active_games > 0);

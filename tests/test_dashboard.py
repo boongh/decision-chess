@@ -86,7 +86,7 @@ def test_dashboard_http_endpoints_and_replay(tmp_path: Path) -> None:
         with httpx.Client(base_url=base, timeout=5.0, trust_env=False) as client:
             r_html = client.get("/")
             assert r_html.status_code == 200
-            assert "decision-chess" in r_html.text
+            assert "DecisionChess" in r_html.text
 
             r_over = client.get("/api/overview", params={"track": "ascii_san_v1"})
             assert r_over.status_code == 200

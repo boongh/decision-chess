@@ -1,38 +1,38 @@
-/* decision-chess design system
+/* DecisionChess design system
  * Character: measured, tournament-grade, tactile
- * Spacing: strict 4px grid | Neutral ramp: slate-graphite | Accent: tournament forest green
+ * Spacing: strict 4px grid | Neutral ramp: warm rose-graphite | Accent: pastel pink
  */
 
 :root {
   /* Light ramp */
-  --bg-light: #f6f7f6;
+  --bg-light: #faf8f9;
   --surface-light: #ffffff;
-  --surface-subtle-light: #eef0ef;
-  --text-light: #151918;
-  --text-secondary-light: #47524f;
-  --text-muted-light: #697471;
-  --accent-light: #1d6f4e;
+  --surface-subtle-light: #f3edf0;
+  --text-light: #1c1719;
+  --text-secondary-light: #574b50;
+  --text-muted-light: #786a70;
+  --accent-light: #c4567e;
   --accent-ink-light: #ffffff;
-  --accent-soft-light: #e7f3ee;
-  --border-light: rgb(21 25 24 / 0.1);
-  --border-strong-light: rgb(21 25 24 / 0.18);
-  --scroll-track-light: #eaedeb;
-  --scroll-thumb-light: #9ca7a3;
+  --accent-soft-light: #fcebf1;
+  --border-light: rgb(28 23 25 / 0.1);
+  --border-strong-light: rgb(28 23 25 / 0.18);
+  --scroll-track-light: #f1eaed;
+  --scroll-thumb-light: #b5a3ab;
 
   /* Dark ramp */
-  --bg-dark: #111413;
-  --surface-dark: #181c1b;
-  --surface-subtle-dark: #202624;
-  --text-dark: #ecefed;
-  --text-secondary-dark: #a6b0ac;
-  --text-muted-dark: #7a8581;
-  --accent-dark: #52b788;
-  --accent-ink-dark: #0c1913;
-  --accent-soft-dark: #182b23;
-  --border-dark: rgb(236 239 237 / 0.09);
-  --border-strong-dark: rgb(236 239 237 / 0.18);
-  --scroll-track-dark: #181c1b;
-  --scroll-thumb-dark: #44504c;
+  --bg-dark: #141213;
+  --surface-dark: #1c191b;
+  --surface-subtle-dark: #262124;
+  --text-dark: #f2ecef;
+  --text-secondary-dark: #b5a7ad;
+  --text-muted-dark: #887980;
+  --accent-dark: #f4a9c4;
+  --accent-ink-dark: #240f17;
+  --accent-soft-dark: #2e1e25;
+  --border-dark: rgb(242 236 239 / 0.09);
+  --border-strong-dark: rgb(242 236 239 / 0.18);
+  --scroll-track-dark: #1c191b;
+  --scroll-thumb-dark: #54464c;
 
   /* Active tokens (light default) */
   --bg: var(--bg-light);

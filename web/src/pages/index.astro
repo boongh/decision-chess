@@ -106,7 +106,7 @@ const snapshotDate = overview.updated_at ? overview.updated_at.slice(0, 10) : "S
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>decision-chess — Zero-shot chess Elo for System 1 decision models</title>
+    <title>DecisionChess — Zero-shot chess Elo for System 1 decision models</title>
     <meta
       name="description"
       content="Zero-shot chess Elo ratings, move quality probes, and full-game replays for single-pass System 1 decision models anchored against Stockfish 1320."
@@ -124,7 +124,7 @@ const snapshotDate = overview.updated_at ? overview.updated_at.slice(0, 10) : "S
     <div class="shell">
       <header class="site-nav">
         <a href="/" class="brand-mark">
-          <span>decision-chess</span>
+          <span>DecisionChess</span>
         </a>
         <nav class="nav-links" aria-label="Primary sections">
           <a href="#ratings">Ratings</a>
@@ -159,8 +159,8 @@ const snapshotDate = overview.updated_at ? overview.updated_at.slice(0, 10) : "S
                 <span class="fact-value">{overview.summary.total_games.toLocaleString("en-US")}</span>
               </div>
               <div class="fact">
-                <span class="fact-label">Total API spend</span>
-                <span class="fact-value">${overview.summary.total_cost_usd.toFixed(2)}</span>
+                <span class="fact-label">Pinned anchor</span>
+                <span class="fact-value">1320</span>
               </div>
             </div>
           </div>
@@ -574,7 +574,7 @@ const snapshotDate = overview.updated_at ? overview.updated_at.slice(0, 10) : "S
       </main>
 
       <footer class="site-footer">
-        <span>decision-chess benchmark</span>
+        <span>DecisionChess benchmark</span>
         <span class="mono">Static snapshot: {snapshotDate}</span>
       </footer>
     </div>
