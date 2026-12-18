@@ -1,0 +1,236 @@
+"""Unified SQLite logging store for benchmark games, plies, and Step 1 probes."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterable
+
+
+SCHEMA_SQL = """
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS games (
+    game_id TEXT PRIMARY KEY,
+    stage TEXT NOT NULL,
+    track TEXT NOT NULL DEFAULT 'local',
+    white_id TEXT NOT NULL,
+    black_id TEXT NOT NULL,
+    opening_id TEXT NOT NULL,
+    start_fen TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('1-0', '0-1', '1/2-1/2')),
+    termination_reason TEXT NOT NULL,
+    ply_count INTEGER NOT NULL,
+    pgn TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (stage, track, opening_id, white_id, black_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_games_stage_track ON games(stage, track);
+CREATE INDEX IF NOT EXISTS idx_games_players ON games(white_id, black_id);
+
+CREATE TABLE IF NOT EXISTS plies (
+    game_id TEXT NOT NULL REFERENCES games(game_id) ON DELETE CASCADE,
+    ply_index INTEGER NOT NULL,
+    side TEXT NOT NULL CHECK (side IN ('white', 'black')),
+    bot_id TEXT NOT NULL,
+    fen_before TEXT NOT NULL,
+    chosen_uci TEXT NOT NULL,
+    latency_ms REAL NOT NULL,
+    cost_usd REAL NOT NULL DEFAULT 0.0,
+    probs_json TEXT,
+    PRIMARY KEY (game_id, ply_index)
+);
+
+CREATE TABLE IF NOT EXISTS step1_probes (
+    probe_id TEXT PRIMARY KEY,
+    track TEXT NOT NULL,
+    bot_id TEXT NOT NULL,
+    position_id TEXT NOT NULL,
+    shuffle_seed INTEGER NOT NULL,
+    chosen_uci TEXT NOT NULL,
+    win_pct_drop REAL,
+    probs_json TEXT,
+    latency_ms REAL NOT NULL,
+    cost_usd REAL NOT NULL DEFAULT 0.0,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_probes_bot_pos ON step1_probes(bot_id, position_id);
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class GameRecord:
+    """Single completed chess game row."""
+
+    game_id: str
+    stage: str
+    track: str
+    white_id: str
+    black_id: str
+    opening_id: str
+    start_fen: str
+    result: str
+    termination_reason: str
+    ply_count: int
+    pgn: str
+    created_at: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class PlyRecord:
+    """Per-ply telemetry row (optional child rows of ``games``)."""
+
+    game_id: str
+    ply_index: int
+    side: str
+    bot_id: str
+    fen_before: str
+    chosen_uci: str
+    latency_ms: float
+    cost_usd: float = 0.0
+    probs: dict[str, float] | None = None
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class BenchmarkStore:
+    """SQLite persistence layer with crash-resumable game deduplication."""
+
+    def __init__(self, db_path: str | Path) -> None:
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(self.db_path)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.executescript(SCHEMA_SQL)
+
+    def __enter__(self) -> BenchmarkStore:
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def existing_game_keys(
+        self, stage: str, track: str = "local"
+    ) -> set[tuple[str, str, str]]:
+        """Return set of (opening_id, white_id, black_id) already stored."""
+        rows = self._conn.execute(
+            """
+            SELECT opening_id, white_id, black_id
+            FROM games
+            WHERE stage = ? AND track = ?
+            """,
+            (stage, track),
+        ).fetchall()
+        return {(r["opening_id"], r["white_id"], r["black_id"]) for r in rows}
+
+    def save_game(
+        self,
+        game: GameRecord,
+        plies: Iterable[PlyRecord] | None = None,
+    ) -> None:
+        created_at = game.created_at or utc_now_iso()
+        with self._conn:
+            self._conn.execute(
+                """
+                INSERT INTO games (
+                    game_id, stage, track, white_id, black_id,
+                    opening_id, start_fen, result, termination_reason,
+                    ply_count, pgn, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    game.game_id,
+                    game.stage,
+                    game.track,
+                    game.white_id,
+                    game.black_id,
+                    game.opening_id,
+                    game.start_fen,
+                    game.result,
+                    game.termination_reason,
+                    game.ply_count,
+                    game.pgn,
+                    created_at,
+                ),
+            )
+            if plies:
+                self._conn.executemany(
+                    """
+                    INSERT INTO plies (
+                        game_id, ply_index, side, bot_id, fen_before,
+                        chosen_uci, latency_ms, cost_usd, probs_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    [
+                        (
+                            p.game_id,
+                            p.ply_index,
+                            p.side,
+                            p.bot_id,
+                            p.fen_before,
+                            p.chosen_uci,
+                            p.latency_ms,
+                            p.cost_usd,
+                            json.dumps(p.probs) if p.probs is not None else None,
+                        )
+                        for p in plies
+                    ],
+                )
+
+    def fetch_games(
+        self,
+        stages: Iterable[str] | None = None,
+        track: str | None = None,
+    ) -> list[GameRecord]:
+        clauses: list[str] = []
+        params: list[object] = []
+        if stages is not None:
+            stage_list = list(stages)
+            if not stage_list:
+                return []
+            placeholders = ",".join("?" for _ in stage_list)
+            clauses.append(f"stage IN ({placeholders})")
+            params.extend(stage_list)
+        if track is not None:
+            clauses.append("track = ?")
+            params.append(track)
+
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self._conn.execute(
+            f"""
+            SELECT game_id, stage, track, white_id, black_id, opening_id,
+                   start_fen, result, termination_reason, ply_count, pgn, created_at
+            FROM games
+            {where}
+            ORDER BY created_at ASC, game_id ASC
+            """,
+            params,
+        ).fetchall()
+        return [
+            GameRecord(
+                game_id=r["game_id"],
+                stage=r["stage"],
+                track=r["track"],
+                white_id=r["white_id"],
+                black_id=r["black_id"],
+                opening_id=r["opening_id"],
+                start_fen=r["start_fen"],
+                result=r["result"],
+                termination_reason=r["termination_reason"],
+                ply_count=r["ply_count"],
+                pgn=r["pgn"],
+                created_at=r["created_at"],
+            )
+            for r in rows
+        ]
