@@ -283,6 +283,7 @@ def _cmd_step1_probe(args: argparse.Namespace) -> None:
                     bot_id=m.bot_id,
                     model_slug=m.slug,
                     track=args.track,
+                    state_format=m.state_format,
                     timeout_s=args.timeout,
                 )
             )
@@ -309,7 +310,12 @@ def _cmd_step1_probe(args: argparse.Namespace) -> None:
                 )
             except DecisionAPIError as exc:
                 errors.append((bot.bot_id, str(exc)))
-                console.print(f"     API error ({bot.bot_id}): {exc}", style="bold red", markup=False)
+                console.print(
+                    f"     API error ({bot.bot_id}): {exc}",
+                    style="bold red",
+                    markup=False,
+                    emoji=False,
+                )
 
         records = store.fetch_probes(track=args.track, bot_ids=[b.bot_id for b in bots])
 

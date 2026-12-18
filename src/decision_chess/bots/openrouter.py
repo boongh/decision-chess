@@ -61,6 +61,7 @@ class ModelSpec:
     free: bool = False
     input_price_per_m: float = 0.0
     modalities: list[str] = field(default_factory=lambda: ["text"])
+    state_format: str = "string"  # "string" | "messages"
     notes: str = ""
     enabled: bool = True
 
@@ -83,6 +84,7 @@ def load_model_specs(
             free=bool(entry.get("free", False)),
             input_price_per_m=float(entry.get("input_price_per_m", 0.0)),
             modalities=list(entry.get("modalities", ["text"])),
+            state_format=str(entry.get("state_format", "string")),
             notes=str(entry.get("notes", "")),
             enabled=bool(entry.get("enabled", True)),
         )
@@ -152,7 +154,7 @@ class OpenRouterDecisionsClient:
         self,
         *,
         model: str,
-        state: str,
+        state: str | list[dict[str, Any]],
         instructions: str,
         criteria: dict[str, str],
         question_key: str = "best_move",
@@ -276,6 +278,7 @@ class DecisionModelBot(BotAdapter):
         model_slug: str,
         *,
         track: str = "fen_uci_v1",
+        state_format: str = "string",
         client: OpenRouterDecisionsClient | None = None,
         api_key: str | None = None,
         endpoint: str = OPENROUTER_DECISIONS_URL,
@@ -284,6 +287,7 @@ class DecisionModelBot(BotAdapter):
         super().__init__(bot_id)
         self.model_slug = model_slug
         self.track = track
+        self.state_format = state_format
         self._owns_client = client is None
         self._client = client or OpenRouterDecisionsClient(
             api_key=api_key,
@@ -309,9 +313,14 @@ class DecisionModelBot(BotAdapter):
             return MoveResult(move=mv, latency_ms=0.0, probs={mv.uci(): 1.0}, cost_usd=0.0)
 
         formatted = format_position(board, legal_moves, track=self.track)
+        state_payload: str | list[dict[str, Any]] = (
+            [{"role": "user", "content": formatted.state}]
+            if self.state_format == "messages"
+            else formatted.state
+        )
         resp = self._client.decide_choice(
             model=self.model_slug,
-            state=formatted.state,
+            state=state_payload,
             instructions=formatted.instructions,
             criteria=formatted.criteria,
         )
