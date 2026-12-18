@@ -54,6 +54,34 @@ def test_fisher_info_and_adaptive_matchup_picker() -> None:
     )
     assert matchups == [("m_mid", "a_800")]
 
+    # Undefeated-vs-anchors peer cluster that drew each other must jump up to a higher anchor.
+    unbounded_solve = SolveResult(
+        ratings=[
+            PlayerRating("a_1320", 1320.0, 1320, 1320, 0.0, 100, 50, 0, 50, 50.0, 0.0, True),
+            PlayerRating("a_900", 900.0, 860, 940, 20.0, 100, 50, 0, 50, 50.0, 0.0, False),
+            PlayerRating("a_700", 700.0, 660, 740, 20.0, 100, 50, 0, 50, 50.0, 0.0, False),
+            PlayerRating("a_500", 500.0, 460, 540, 20.0, 100, 50, 0, 50, 50.0, 0.0, False),
+            PlayerRating("m_a", 2500.0, 2200, 2700, 120.0, 6, 4, 2, 0, 83.3, 33.3, False),
+            PlayerRating("m_b", 2500.0, 2200, 2700, 120.0, 6, 4, 2, 0, 83.3, 33.3, False),
+        ],
+        white_advantage_elo=0.0,
+        total_games=406,
+        pair_summaries=[
+            PairSummary("m_a", "a_500", 4, 4, 0, 0, 100.0),
+            PairSummary("m_b", "a_500", 4, 4, 0, 0, 100.0),
+            PairSummary("m_a", "m_b", 2, 0, 2, 0, 50.0),
+        ],
+    )
+    bracket_matchups = pick_adaptive_matchups(
+        model_ids=["m_a", "m_b"],
+        anchor_ids=["a_500", "a_700", "a_900", "a_1320"],
+        solve_result=unbounded_solve,
+        target_se=50.0,
+        min_games_per_model=12,
+        max_games_per_model=30,
+    )
+    assert set(bracket_matchups) == {("m_a", "a_900"), ("m_b", "a_900")}
+
 
 def test_probe_elo_interpolation_and_pairing_dedup(tmp_path: Path) -> None:
     probes = [
