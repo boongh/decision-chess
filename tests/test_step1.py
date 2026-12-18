@@ -17,6 +17,7 @@ from decision_chess.bots.openrouter import (
     DecisionModelBot,
     OpenRouterDecisionsClient,
     load_model_specs,
+    resolve_env_key,
 )
 from decision_chess.probes import (
     ProbePosition,
@@ -202,3 +203,12 @@ def test_models_yaml_loads_free_and_all() -> None:
     assert len(all_models) >= 15
     assert len(free_models) >= 4
     assert all(m.free for m in free_models)
+
+
+def test_resolve_env_key_from_dotenv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TEST_DECISION_KEY", raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text('# comment\nexport TEST_DECISION_KEY="dummy_val_123"\n', encoding="utf-8")
+    assert resolve_env_key("TEST_DECISION_KEY", env_path=env_file) == "dummy_val_123"
+    monkeypatch.setenv("TEST_DECISION_KEY", "override_env")
+    assert resolve_env_key("TEST_DECISION_KEY", env_path=env_file) == "override_env"

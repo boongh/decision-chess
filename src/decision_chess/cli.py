@@ -309,7 +309,7 @@ def _cmd_step1_probe(args: argparse.Namespace) -> None:
                 )
             except DecisionAPIError as exc:
                 errors.append((bot.bot_id, str(exc)))
-                console.print(f"     [bold red]API error ({bot.bot_id}):[/] {exc}")
+                console.print(f"     API error ({bot.bot_id}): {exc}", style="bold red", markup=False)
 
         records = store.fetch_probes(track=args.track, bot_ids=[b.bot_id for b in bots])
 

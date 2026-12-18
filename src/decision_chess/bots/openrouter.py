@@ -19,6 +19,34 @@ from decision_chess.representations import format_position
 OPENROUTER_DECISIONS_URL = "https://openrouter.ai/api/v1/decisions"
 
 
+def resolve_env_key(key_name: str = "OPENROUTER_API_KEY", env_path: Path | None = None) -> str | None:
+    """Resolve an API key from ``os.environ``, falling back to a local ``.env`` file."""
+    val = os.environ.get(key_name)
+    if val:
+        return val.strip()
+
+    candidate = env_path or Path(".env")
+    if not candidate.is_file():
+        return None
+
+    for raw_line in candidate.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].strip()
+        if "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        if k.strip() != key_name:
+            continue
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+            v = v[1:-1]
+        return v or None
+    return None
+
+
 class DecisionAPIError(RuntimeError):
     """Raised when a decision model API request fails or returns an unusable answer."""
 
@@ -95,7 +123,7 @@ class OpenRouterDecisionsClient:
         max_retries: int = 3,
         app_title: str = "decision-chess",
     ) -> None:
-        self.api_key = api_key if api_key is not None else os.environ.get("OPENROUTER_API_KEY")
+        self.api_key = api_key if api_key is not None else resolve_env_key("OPENROUTER_API_KEY")
         self.endpoint = endpoint
         self.timeout_s = timeout_s
         self.max_retries = max_retries
