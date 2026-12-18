@@ -26,6 +26,7 @@ from decision_chess.bots.openrouter import (
     DecisionModelBot,
     load_model_specs,
 )
+from decision_chess.dashboard import DashboardDataProvider, create_dashboard_server
 from decision_chess.openings import generate_balanced_openings, load_openings, save_openings
 from decision_chess.probes import (
     ProbeBotSummary,
@@ -490,6 +491,25 @@ def _cmd_export_pgn(args: argparse.Namespace) -> None:
     console.print(f"[green]Exported {n} games to {args.out}[/]")
 
 
+def _cmd_dashboard(args: argparse.Namespace) -> None:
+    provider = DashboardDataProvider(
+        db_path=args.db,
+        models_config=args.models_config,
+        local_config=args.local_config,
+        probes_path=args.probes,
+    )
+    server = create_dashboard_server(provider, host=args.host, port=args.port)
+    url = f"http://{args.host}:{args.port}/"
+    console.print(f"[bold green]decision-chess live dashboard[/] running at [bold cyan]{url}[/]")
+    console.print(f"Watching SQLite DB: {args.db} (press Ctrl+C to stop)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        console.print("\nShutting down dashboard...")
+    finally:
+        server.server_close()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dchess",
@@ -620,6 +640,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_pr.add_argument("--track", type=str, default=None)
     p_pr.add_argument("--json-out", type=Path, default=None)
     p_pr.set_defaults(func=_cmd_probe_report)
+
+    p_dash = sub.add_parser("dashboard", help="Serve the live local benchmark web dashboard.")
+    p_dash.add_argument("--db", type=Path, default=DEFAULT_DB)
+    p_dash.add_argument("--models-config", type=Path, default=DEFAULT_MODELS_CONFIG)
+    p_dash.add_argument("--local-config", type=Path, default=DEFAULT_CONFIG)
+    p_dash.add_argument("--probes", type=Path, default=DEFAULT_PROBES)
+    p_dash.add_argument("--host", type=str, default="127.0.0.1")
+    p_dash.add_argument("--port", type=int, default=8765)
+    p_dash.set_defaults(func=_cmd_dashboard)
 
     return parser
 
