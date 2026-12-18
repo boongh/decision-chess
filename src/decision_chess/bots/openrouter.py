@@ -14,7 +14,7 @@ import httpx
 import yaml
 
 from decision_chess.bots.base import BotAdapter, MoveResult
-from decision_chess.representations import format_position
+from decision_chess.representations import PRIMARY_TRACK, format_position
 
 OPENROUTER_DECISIONS_URL = "https://openrouter.ai/api/v1/decisions"
 
@@ -308,7 +308,7 @@ class DecisionModelBot(BotAdapter):
         bot_id: str,
         model_slug: str,
         *,
-        track: str = "fen_uci_v1",
+        track: str = PRIMARY_TRACK,
         state_format: str = "string",
         client: OpenRouterDecisionsClient | None = None,
         api_key: str | None = None,

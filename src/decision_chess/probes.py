@@ -17,6 +17,7 @@ import numpy as np
 
 from decision_chess.bots.base import BotAdapter
 from decision_chess.openings import Opening
+from decision_chess.representations import PRIMARY_TRACK
 from decision_chess.storage import BenchmarkStore, ProbeRecord, utc_now_iso
 
 LICHESS_CP_K = 0.00368208
@@ -212,7 +213,7 @@ def run_probe_suite(
     probes: list[ProbePosition],
     store: BenchmarkStore,
     *,
-    track: str = "fen_uci_v1",
+    track: str = PRIMARY_TRACK,
     shuffle_seeds: tuple[int, ...] = (101, 202),
     on_trial_complete: Callable[[ProbeRecord], None] | None = None,
 ) -> list[ProbeRecord]:

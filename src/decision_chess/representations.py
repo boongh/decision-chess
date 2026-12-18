@@ -55,10 +55,13 @@ def _castling_str(board: chess.Board) -> str:
     return "".join(parts) if parts else "-"
 
 
+PRIMARY_TRACK = "ascii_san_v1"
+
+
 def format_position(
     board: chess.Board,
     legal_moves: list[chess.Move],
-    track: str = "fen_uci_v1",
+    track: str = PRIMARY_TRACK,
 ) -> FormattedPrompt:
     """Format a board and pre-shuffled legal moves under a versioned track.
 

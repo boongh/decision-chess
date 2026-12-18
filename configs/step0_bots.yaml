@@ -104,3 +104,12 @@ bots:
       decay: exp
       limit:
         depth: 5
+
+  - bot_id: sf_skew_b1.80
+    kind: rank_skew
+    description: "Stockfish depth-5 MultiPV rank skew (exp, beta=1.80)"
+    params:
+      beta: 1.80
+      decay: exp
+      limit:
+        depth: 5

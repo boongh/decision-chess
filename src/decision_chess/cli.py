@@ -429,7 +429,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_s1.add_argument("--stockfish", type=Path, default=DEFAULT_STOCKFISH)
     p_s1.add_argument("--probes", type=Path, default=DEFAULT_PROBES)
     p_s1.add_argument("--db", type=Path, default=DEFAULT_DB)
-    p_s1.add_argument("--track", type=str, default="fen_uci_v1", choices=["fen_uci_v1", "ascii_san_v1"])
+    p_s1.add_argument("--track", type=str, default="ascii_san_v1", choices=["ascii_san_v1", "fen_uci_v1"])
     p_s1.add_argument("--free-only", action="store_true", help="Only run models marked free: true.")
     p_s1.add_argument("--models", type=str, default=None, help="Comma-separated model bot_ids.")
     p_s1.add_argument("--include-local-anchors", action="store_true", help="Also probe local Step 0 anchors.")
