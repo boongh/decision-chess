@@ -36,8 +36,10 @@ from decision_chess.probes import (
     summarize_probes,
 )
 from decision_chess.rating import SolveResult, export_pgn, solve_elo
+from decision_chess.representations import PRIMARY_TRACK
 from decision_chess.runner import plan_banded_ladder_tasks, run_match_tasks
-from decision_chess.storage import BenchmarkStore
+from decision_chess.storage import BenchmarkStore, GameRecord
+from decision_chess.tournament import TournamentConfig, run_adaptive_tournament
 
 DEFAULT_STOCKFISH = Path(".bin/stockfish")
 DEFAULT_CONFIG = Path("configs/step0_bots.yaml")
@@ -49,7 +51,13 @@ DEFAULT_DB = Path("runs/benchmark.db")
 console = Console()
 
 
-def _render_solve_result(res: SolveResult) -> None:
+def _render_solve_result(
+    res: SolveResult,
+    *,
+    telemetry: dict[str, dict[str, float]] | None = None,
+    highlight_bots: set[str] | None = None,
+) -> None:
+    show_tel = bool(telemetry)
     table = Table(
         title=f"Anchored Elo Ratings ({res.total_games} games | White adv: {res.white_advantage_elo:+.1f} Elo)"
     )
@@ -61,11 +69,15 @@ def _render_solve_result(res: SolveResult) -> None:
     table.add_column("W / D / L", justify="right", no_wrap=True)
     table.add_column("Score%", justify="right", no_wrap=True)
     table.add_column("Draw%", justify="right", no_wrap=True)
+    if show_tel:
+        table.add_column("Avg ms", justify="right", no_wrap=True)
+        table.add_column("Cost ($)", justify="right", no_wrap=True)
 
     for r in res.ratings:
         ci_str = "ANCHOR" if r.is_fixed else f"[{r.ci_low:.0f}, {r.ci_high:.0f}]"
         se_str = "-" if r.is_fixed else f"±{r.se:.1f}"
-        table.add_row(
+        row_style = "bold green" if highlight_bots and r.bot_id in highlight_bots else ""
+        cells = [
             r.bot_id,
             f"{r.elo:.1f}",
             ci_str,
@@ -74,7 +86,12 @@ def _render_solve_result(res: SolveResult) -> None:
             f"{r.wins}/{r.draws}/{r.losses}",
             f"{r.score_pct:.1f}%",
             f"{r.draw_pct:.1f}%",
-        )
+        ]
+        if show_tel:
+            t = (telemetry or {}).get(r.bot_id)
+            cells.append(f"{t['avg_latency_ms']:.0f}" if t else "-")
+            cells.append(f"${t['total_cost_usd']:.4f}" if t else "-")
+        table.add_row(*cells, style=row_style)
     console.print(table)
 
     pair_table = Table(title="Pairwise Overlap Summary (Stronger vs. Weaker)")
@@ -193,14 +210,135 @@ def _cmd_solve(args: argparse.Namespace) -> None:
     fixed = _parse_anchors(args.anchor)
     stages = args.stages.split(",") if args.stages else None
     with BenchmarkStore(args.db) as store:
-        games = store.fetch_games(stages=stages, track=args.track)
+        if args.freeze_step0:
+            step0_games = store.fetch_games(stages=["step0_anchor"], track="local")
+            if not step0_games:
+                raise RuntimeError("Cannot use --freeze-step0 without step0_anchor games.")
+            step0_res = solve_elo(step0_games, fixed_ratings=fixed, n_bootstrap=0)
+            fixed = {r.bot_id: r.elo for r in step0_res.ratings}
+            tourn_stages = stages or ["step2_initial", "step3_refine"]
+            games = store.fetch_games(stages=tourn_stages, track=args.track)
+        elif args.joint_track:
+            step0_games = store.fetch_games(stages=["step0_anchor"], track="local")
+            tourn_stages = stages or ["step2_initial", "step3_refine"]
+            tourn_games = store.fetch_games(stages=tourn_stages, track=args.joint_track)
+            games = [*step0_games, *tourn_games]
+        else:
+            games = store.fetch_games(stages=stages, track=args.track)
+
+        telemetry = store.ply_telemetry_by_bot(track=args.joint_track or args.track)
+
     res = solve_elo(games, fixed_ratings=fixed, n_bootstrap=args.bootstrap, seed=args.seed)
-    _render_solve_result(res)
+    _render_solve_result(res, telemetry=telemetry or None)
     if args.json_out:
         out_path = Path(args.json_out)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(asdict(res), indent=2), encoding="utf-8")
         console.print(f"[green]Wrote JSON report to {out_path}[/]")
+
+
+def _cmd_tournament(args: argparse.Namespace) -> None:
+    local_specs, anchor_id = load_bot_specs(args.local_config)
+    anchor_spec = next(s for s in local_specs if s.bot_id == anchor_id)
+    anchor_elo = anchor_spec.anchor_elo if anchor_spec.anchor_elo is not None else 1320.0
+
+    selected_ids = (
+        [m.strip() for m in args.models.split(",") if m.strip()] if args.models else None
+    )
+    model_specs = load_model_specs(
+        args.models_config,
+        free_only=args.free_only,
+        bot_ids=selected_ids,
+    )
+    if not model_specs:
+        raise ValueError("No decision models matched the selection filters.")
+
+    openings = load_openings(args.openings)
+    probes = load_probes(args.probes) if Path(args.probes).exists() else None
+
+    cfg = TournamentConfig(
+        track=args.track,
+        anchor_bot_id=anchor_id,
+        anchor_elo=anchor_elo,
+        seed_pairs=args.seed_pairs,
+        peer_pairs=args.peer_pairs,
+        peer_radius=args.peer_radius,
+        refine_rounds=args.refine_rounds,
+        refine_pairs=args.refine_pairs,
+        target_se=args.target_se,
+        min_games_per_model=args.min_games,
+        max_games_per_model=args.max_games,
+        max_cost_usd=args.max_cost_usd,
+        max_plies=args.max_plies,
+        concurrency=args.concurrency,
+        timeout_s=args.timeout,
+        seed=args.seed,
+        log_plies=True,
+    )
+
+    console.print(
+        f"Starting Steps 2-3 tournament: {len(model_specs)} model(s) vs "
+        f"{len(local_specs)} anchors [track={cfg.track}, max_cost=${cfg.max_cost_usd:.2f}]"
+    )
+
+    def _on_phase(msg: str) -> None:
+        console.print(f"[bold cyan]>> {msg}[/]")
+
+    def _on_game(rec: GameRecord, cost: float) -> None:
+        console.print(
+            f"   {rec.white_id} vs {rec.black_id} ({rec.opening_id}) -> "
+            f"{rec.result} [{rec.termination_reason}, {rec.ply_count} plies, ${cost:.4f}]",
+            markup=False,
+            emoji=False,
+        )
+
+    with BenchmarkStore(args.db) as store:
+        report = run_adaptive_tournament(
+            local_specs=local_specs,
+            model_specs=model_specs,
+            openings=openings,
+            stockfish_path=args.stockfish,
+            store=store,
+            config=cfg,
+            probes=probes,
+            on_phase=_on_phase,
+            on_game_complete=_on_game,
+        )
+        telemetry = store.ply_telemetry_by_bot(track=cfg.track)
+
+    console.print(
+        f"\n[bold]Tournament finished[/] ({report.stopped_reason}): "
+        f"{report.games_played} played, {report.games_failed} failed, "
+        f"session spend=${report.total_cost_usd:.4f}"
+    )
+    if report.errors:
+        for err in report.errors[:5]:
+            console.print(f"  [yellow]Error:[/] {err}", markup=False, emoji=False)
+
+    if report.solve_result is not None:
+        _render_solve_result(
+            report.solve_result,
+            telemetry=telemetry,
+            highlight_bots={m.bot_id for m in model_specs},
+        )
+        if args.json_out:
+            out_path = Path(args.json_out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(
+                json.dumps(
+                    {
+                        "stopped_reason": report.stopped_reason,
+                        "games_played": report.games_played,
+                        "games_failed": report.games_failed,
+                        "session_cost_usd": report.total_cost_usd,
+                        "telemetry": telemetry,
+                        "solve": asdict(report.solve_result),
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            console.print(f"[green]Wrote tournament JSON report to {out_path}[/]")
 
 
 def _render_probe_summary(summaries: list[ProbeBotSummary]) -> None:
@@ -401,11 +539,48 @@ def build_parser() -> argparse.ArgumentParser:
         help="Fixed anchor rating in BOT_ID=ELO format (repeatable).",
     )
     p_solve.add_argument("--stages", type=str, default=None, help="Comma-separated stages filter.")
-    p_solve.add_argument("--track", type=str, default=None, help="Track filter (e.g. local).")
+    p_solve.add_argument("--track", type=str, default=None, help="Track filter (e.g. local or ascii_san_v1).")
+    p_solve.add_argument(
+        "--joint-track",
+        type=str,
+        default=None,
+        help="Joint Global Solve: combine step0_anchor (local) + Steps 2-3 games for this track.",
+    )
+    p_solve.add_argument(
+        "--freeze-step0",
+        action="store_true",
+        help="Frozen-Anchor Solve: fix all calibrated Step 0 anchor ratings when scoring models.",
+    )
     p_solve.add_argument("--bootstrap", type=int, default=400)
     p_solve.add_argument("--seed", type=int, default=42)
     p_solve.add_argument("--json-out", type=Path, default=None)
     p_solve.set_defaults(func=_cmd_solve)
+
+    p_tourn = sub.add_parser("tournament", help="Run Steps 2-3 adaptive full-game Elo tournament.")
+    p_tourn.add_argument("--models-config", type=Path, default=DEFAULT_MODELS_CONFIG)
+    p_tourn.add_argument("--local-config", type=Path, default=DEFAULT_CONFIG)
+    p_tourn.add_argument("--openings", type=Path, default=DEFAULT_OPENINGS)
+    p_tourn.add_argument("--probes", type=Path, default=DEFAULT_PROBES)
+    p_tourn.add_argument("--stockfish", type=Path, default=DEFAULT_STOCKFISH)
+    p_tourn.add_argument("--db", type=Path, default=DEFAULT_DB)
+    p_tourn.add_argument("--track", type=str, default=PRIMARY_TRACK, choices=["ascii_san_v1", "fen_uci_v1"])
+    p_tourn.add_argument("--free-only", action="store_true", help="Only run models marked free: true.")
+    p_tourn.add_argument("--models", type=str, default=None, help="Comma-separated model bot_ids.")
+    p_tourn.add_argument("--seed-pairs", type=int, default=2, help="Paired openings per initial anchor.")
+    p_tourn.add_argument("--peer-pairs", type=int, default=2, help="Paired openings per peer matchup.")
+    p_tourn.add_argument("--peer-radius", type=int, default=2, help="Nearest peers played in Step 2b.")
+    p_tourn.add_argument("--refine-rounds", type=int, default=6, help="Adaptive zoom-in rounds (Step 3).")
+    p_tourn.add_argument("--refine-pairs", type=int, default=1, help="Paired openings per round in Step 3.")
+    p_tourn.add_argument("--target-se", type=float, default=50.0, help="Stop refining a model once SE <= this.")
+    p_tourn.add_argument("--min-games", type=int, default=12)
+    p_tourn.add_argument("--max-games", type=int, default=40)
+    p_tourn.add_argument("--max-cost-usd", type=float, default=2.0, help="Session USD budget guard.")
+    p_tourn.add_argument("--max-plies", type=int, default=160)
+    p_tourn.add_argument("--concurrency", type=int, default=4)
+    p_tourn.add_argument("--timeout", type=float, default=30.0)
+    p_tourn.add_argument("--seed", type=int, default=2026)
+    p_tourn.add_argument("--json-out", type=Path, default=None)
+    p_tourn.set_defaults(func=_cmd_tournament)
 
     p_pgn = sub.add_parser("export-pgn", help="Export SQLite games to Ordo/BayesElo PGN.")
     p_pgn.add_argument("--db", type=Path, default=DEFAULT_DB)
