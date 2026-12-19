@@ -6,6 +6,7 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from decision_chess.calibration import TurnSample, evaluate_calibration
 from decision_chess.dashboard import DashboardDataProvider
 from decision_chess.probes import load_probes, summarize_probes
 from decision_chess.representations import PRIMARY_TRACK
@@ -23,6 +24,7 @@ class ExportSiteSummary:
     games_exported: int
     probe_rows_exported: int
     total_bytes: int
+    calibration_rows_exported: int = 0
 
 
 def _write_json(path: Path, payload: object, *, compact: bool = False) -> int:
@@ -96,7 +98,65 @@ def export_static_site(
                     asdict(s) for s in summarize_probes(probe_records, probe_positions)
                 ]
 
-        # 3. Finished games index + per-game JSON & PGN files
+        # 3. Tournament ply calibration against cached Stockfish MultiPV=all evaluations
+        calibration_depth = 10
+        model_plies = store.fetch_model_plies(track=track, exclude_local_anchors=True)
+        eval_map = (
+            store.fetch_position_evals(
+                depth=calibration_depth,
+                fens=[p.fen_before for p in model_plies],
+            )
+            if model_plies
+            else {}
+        )
+        cal_samples = [
+            TurnSample(
+                bot_id=ply.bot_id,
+                track=track,
+                chosen_uci=ply.chosen_uci,
+                probs=ply.probs,
+                move_win_pcts=eval_map[ply.fen_before].move_win_pcts,
+                ply_index=ply.ply_index,
+            )
+            for ply in model_plies
+            if ply.probs and ply.fen_before in eval_map
+        ]
+        elo_lookup = {
+            row["bot_id"]: row.get("elo")
+            for row in overview.get("leaderboard", [])
+        }
+        cal_summaries = evaluate_calibration(cal_samples) if cal_samples else []
+        cal_summaries.sort(
+            key=lambda s: (
+                elo_lookup.get(s.bot_id) is not None,
+                elo_lookup.get(s.bot_id) if elo_lookup.get(s.bot_id) is not None else -1e9,
+            ),
+            reverse=True,
+        )
+        calibration_rows = [
+            {
+                "bot_id": s.bot_id,
+                "elo": elo_lookup.get(s.bot_id),
+                "turns": s.turns,
+                "spearman_rho": round(s.spearman_rho, 4),
+                "ndcg_at_5": round(s.ndcg_at_5, 4),
+                "p_good": round(s.p_good, 2),
+                "p_blunder": round(s.p_blunder, 2),
+                "nll_best": round(s.nll_best, 3),
+                "ece_top_best": round(s.ece_top_best, 2),
+                "mean_top_conf": round(s.mean_top_conf, 2),
+                "top1_acc": round(s.top1_acc, 2),
+                "good_move_acc": round(s.good_move_acc, 2),
+                "overconf_gap_best": round(s.overconf_gap_best, 2),
+                "norm_entropy": round(s.norm_entropy, 3),
+                "conf_drop_corr": (
+                    round(s.conf_drop_corr, 3) if s.conf_drop_corr is not None else None
+                ),
+            }
+            for s in cal_summaries
+        ]
+
+        # 4. Finished games index + per-game JSON & PGN files
         tourn_games = store.fetch_games(
             stages=["step2_initial", "step3_refine"], track=track
         )
@@ -112,6 +172,17 @@ def export_static_site(
     total_bytes += _write_json(
         data_dir / "probes.json",
         {"probes": probe_summaries},
+        compact=False,
+    )
+    total_bytes += _write_json(
+        data_dir / "calibration.json",
+        {
+            "source": "plies",
+            "track": track,
+            "depth": calibration_depth,
+            "total_turns": sum(r["turns"] for r in calibration_rows),
+            "models": calibration_rows,
+        },
         compact=False,
     )
 
@@ -167,4 +238,5 @@ def export_static_site(
         games_exported=len(index_rows),
         probe_rows_exported=len(probe_summaries),
         total_bytes=total_bytes,
+        calibration_rows_exported=len(calibration_rows),
     )

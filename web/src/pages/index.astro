@@ -58,9 +58,36 @@ interface ProbeSummaryRow {
     order_flip_rate: number | null;
 }
 
+interface CalibrationRow {
+    bot_id: string;
+    elo: number | null;
+    turns: number;
+    spearman_rho: number;
+    ndcg_at_5: number;
+    p_good: number;
+    p_blunder: number;
+    nll_best: number;
+    ece_top_best: number;
+    mean_top_conf: number;
+    top1_acc: number;
+    good_move_acc: number;
+    overconf_gap_best: number;
+    norm_entropy: number;
+    conf_drop_corr: number | null;
+}
+
+interface CalibrationPayload {
+    source: string;
+    track: string;
+    depth: number;
+    total_turns: number;
+    models: CalibrationRow[];
+}
+
 const publicDir = path.resolve(process.cwd(), "public");
 const overviewPath = path.join(publicDir, "data", "overview.json");
 const probesPath = path.join(publicDir, "data", "probes.json");
+const calibrationPath = path.join(publicDir, "data", "calibration.json");
 
 const overview: OverviewPayload = fs.existsSync(overviewPath)
     ? JSON.parse(fs.readFileSync(overviewPath, "utf-8"))
@@ -82,6 +109,17 @@ const overview: OverviewPayload = fs.existsSync(overviewPath)
 const probesRaw: { probes: ProbeSummaryRow[] } = fs.existsSync(probesPath)
     ? JSON.parse(fs.readFileSync(probesPath, "utf-8"))
     : { probes: [] };
+
+const calibrationData: CalibrationPayload = fs.existsSync(calibrationPath)
+    ? JSON.parse(fs.readFileSync(calibrationPath, "utf-8"))
+    : {
+          source: "plies",
+          track: "ascii_san_v1",
+          depth: 10,
+          total_turns: 0,
+          models: [],
+      };
+const calibrationRows = calibrationData.models;
 
 // Build Track A vs Track B ablation pairs for models tested on both tracks.
 const byBotTrack = new Map<
@@ -180,6 +218,9 @@ const snapshotDate = overview.updated_at
                 <nav class="nav-links" aria-label="Primary sections">
                     <a href="#ratings">Ratings</a>
                     <a href="#replay">Game replay</a>
+                    {calibrationRows.length > 0 && (
+                        <a href="#calibration">Calibration</a>
+                    )}
                     {trackPairs.length > 0 && (
                         <a href="#ablation">Track comparison</a>
                     )}
@@ -960,6 +1001,87 @@ const snapshotDate = overview.updated_at
                         </div>
                     </div>
                 </section>
+
+                <!-- Move Ranking & Probability Calibration -->
+                {calibrationRows.length > 0 && (
+                    <section
+                        id="calibration"
+                        class="section"
+                        aria-labelledby="calibration-heading"
+                    >
+                        <div class="section-head">
+                            <div>
+                                <h2 id="calibration-heading">
+                                    Stockfish move calibration
+                                </h2>
+                                <p>
+                                    Full legal-move probability distributions
+                                    across {calibrationData.total_turns.toLocaleString()}{" "}
+                                    tournament turns graded against Stockfish
+                                    depth-{calibrationData.depth} MultiPV=all.
+                                    Higher Spearman ρ and NDCG@5 indicate better
+                                    move ranking; lower NLL and ECE indicate
+                                    better-calibrated probabilities.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div
+                            tabindex="0"
+                            role="region"
+                            aria-labelledby="calibration-caption"
+                            class="table-wrapper"
+                        >
+                            <table
+                                class="data-table metric-table"
+                                style="min-inline-size: 640px;"
+                            >
+                                <caption id="calibration-caption">
+                                    Move ranking alignment and probability
+                                    calibration against Stockfish depth-{calibrationData.depth}
+                                    (ordered by Elo)
+                                </caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Model</th>
+                                        <th scope="col">Spearman ρ</th>
+                                        <th scope="col">NDCG@5</th>
+                                        <th scope="col">NLL (#1)</th>
+                                        <th scope="col">ECE (#1)</th>
+                                        <th scope="col">Conf → #1 Acc</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {calibrationRows.map((row) => (
+                                        <tr>
+                                            <th scope="row" class="mono">
+                                                {row.bot_id}
+                                            </th>
+                                            <td class="mono">
+                                                {row.spearman_rho >= 0
+                                                    ? `+${row.spearman_rho.toFixed(3)}`
+                                                    : row.spearman_rho.toFixed(3)}
+                                            </td>
+                                            <td class="mono elo-cell">
+                                                {row.ndcg_at_5.toFixed(3)}
+                                            </td>
+                                            <td class="mono">
+                                                {row.nll_best.toFixed(2)}
+                                            </td>
+                                            <td class="mono">
+                                                {row.ece_top_best.toFixed(1)}%
+                                            </td>
+                                            <td class="mono">
+                                                {row.mean_top_conf.toFixed(1)}% →{" "}
+                                                {row.top1_acc.toFixed(1)}%
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
 
                 <!-- Track A vs Track B Ablation -->
                 {trackPairs.length > 0 && (
