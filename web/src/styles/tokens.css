@@ -561,6 +561,11 @@ table.data-table td:nth-child(2) {
   text-align: start;
 }
 
+table.data-table.metric-table th:nth-child(2),
+table.data-table.metric-table td:nth-child(2) {
+  text-align: end;
+}
+
 table.data-table thead th:has(> button) {
   padding: 0;
 }
@@ -724,6 +729,7 @@ table.data-table tbody tr[data-kind="anchor"] .elo-cell {
 }
 
 .game-row {
+  flex: none;
   inline-size: 100%;
   padding: 10px 12px;
   border-radius: var(--radius-control);
@@ -751,6 +757,7 @@ table.data-table tbody tr[data-kind="anchor"] .elo-cell {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-inline-size: 0;
 }
 
 .game-row-players {
@@ -758,6 +765,7 @@ table.data-table tbody tr[data-kind="anchor"] .elo-cell {
   font-size: 12px;
   font-weight: 500;
   color: var(--text);
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -766,6 +774,17 @@ table.data-table tbody tr[data-kind="anchor"] .elo-cell {
 .game-row-sub {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.game-row-sub > span:first-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-row-sub > span:last-child {
+  flex: none;
 }
 
 .result-chip {
