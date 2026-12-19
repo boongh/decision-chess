@@ -221,6 +221,9 @@ body {
 }
 
 .nav-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--text-secondary);
   text-decoration: none;
   font-size: 14px;
@@ -1092,6 +1095,26 @@ table.data-table tbody tr[data-kind="anchor"] .elo-cell {
   gap: 12px;
   font-size: 13px;
   color: var(--text-muted);
+}
+
+.footer-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.site-footer a:hover {
+  color: var(--text);
 }
 
 @media (prefers-reduced-motion: reduce) {
