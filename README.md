@@ -147,7 +147,10 @@ Running two shuffles per position directly measures each model's **order-flip ra
 - **Adaptive zoom-in:** After Step 2a seeding (against the 2 nearest estimated anchors) and Step 2b peer round-robin, Step 3 iteratively re-solves ratings and selects opponents maximizing Fisher information $I_{ij} = p_{ij}(1 - p_{ij})$ (peaking at 50/50 matchups, with a diversity decay and forced 2-rung anchor jumps for undefeated/winless clusters).
 - **Anchored Bradley-Terry MLE:** Fits player Elos $R_i$ and global White advantage $\gamma_W$ by maximizing the logistic log-likelihood over all game outcomes
 
-$$s_g \in \{1, 0.5, 0\}$ subject to $R_{\text{sf\_anchor\_1320}} = 1320.0$$:
+$$s_g \in \{1, 0.5, 0\}$$
+subject to
+$$R_{\text{sf\_anchor\_1320}} = 1320.0$$
+
 $$E_{wb} = \frac{1}{1 + 10^{(R_b - R_w - \gamma_W)/400}}$$
 
 - **Uncertainty & verification:** 95% confidence intervals are computed via **paired-block bootstrap** (resampling color-swapped opening pairs to preserve the experimental design). All games can be exported directly to standard multi-game PGN (`dchess export-pgn`) for external cross-checking in **Ordo** or **BayesElo**.
