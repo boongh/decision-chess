@@ -8,7 +8,7 @@
 
 [![Live Leaderboard](https://img.shields.io/badge/Live%20Leaderboard-decision--chess.suvijakv.dev-c4567e?style=for-the-badge)](https://decision-chess.suvijakv.dev/)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
-[![Stockfish 19](https://img.shields.io/badge/Anchor-Stockfish%2019%20(1320)-2d2629?style=for-the-badge)](configs/step0_bots.yaml)
+[![Stockfish 19](<https://img.shields.io/badge/Anchor-Stockfish%2019%20(1320)-2d2629?style=for-the-badge>)](configs/step0_bots.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-786a70?style=for-the-badge)](LICENSE)
 
 [**Explore the Live Leaderboard & Interactive Game Replays →**](https://decision-chess.suvijakv.dev/)
@@ -22,6 +22,7 @@
 **System 1 decision models** (such as Gemini Decision, Liquid `d1`, Drex Max, Mammoth, Perplexity Decider, Microsoft Decision, Nemotron Decision, Clef, and Jev) are purpose-built to evaluate a shared `state` against typed questions (`choice`, `noul`, `score`) and return **calibrated probabilities in a single forward pass with zero output tokens** — no chain-of-thought, no token-by-token text generation.
 
 Chess is a uniquely clean zero-shot stress test for this model class:
+
 - **Zero illegal moves by construction:** No reachable chess position has more than 218 legal moves (middlegames average ~33), fitting comfortably inside OpenRouter's 256-option `choice` head. Every turn is a single structured `choice` request over the exact legal moves.
 - **Pure intuition without search or reasoning tokens:** Models must read board geometry, spot hanging pieces, and evaluate tactics in one forward pass.
 - **Grounded Elo scale across the full spectrum:** Because many zero-shot models lose almost every game to Stockfish's lowest native `UCI_Elo` setting (`1320`), `DecisionChess` calibrates a continuous 12-rung local bot ladder extending from **uniform random (~-152 Elo)** all the way up to **1807 Elo**, pinned to a **single fixed anchor (`Stockfish 19 UCI_Elo = 1320`)**.
@@ -38,27 +39,28 @@ All tournament results below are on our primary **`ascii_san_v1`** track (2D lab
 
 ### Full Elo Leaderboard (`ascii_san_v1`, Joint Global Solve)
 
-| Rank | Model | Joint Elo | 95% CI | Games | W / D / L | Step 1 Win% Drop | Order Flip% | Avg ms | Tourney Cost |
-| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| — | *`sf_anchor_1320` (Pinned Anchor)* | **1320.0** | *ANCHOR* | *402* | *166 / 15 / 221* | *4.15%* | *—* | *51* | *\$0.0000* |
-| **1** | **Gemini Decision 2** (`google/gemini-decision-2`) | **1209.8** | [1017, 1374] | 24 | 12 / 8 / 4 | **5.19%** | **0.0%** | 542 | \$0.0382 |
-| **2** | **Gemini Decision 1** (`google/gemini-decision-1`) | **1209.4** | [1082, 1370] | 24 | 12 / 7 / 5 | **6.94%** | **0.0%** | 626 | \$0.0419 |
-| **3** | **Liquid d1.3-ultra** (`liquid/d1.3-ultra`) | **1106.5** | [890, 1303] | 24 | 12 / 5 / 7 | 13.36% | 20.0% | 705 | **\$0.0083** |
-| **4\*** | **Nemotron 3.5 Decision 8B** (`nvidia/nemotron-3.5-decision-8b:free`) | **833.9\*** | [579, 2777] | 6\* | 4 / 2 / 0 | 11.90% | 13.3% | 740 | **\$0.0000** |
-| **5** | **Drex Max** (`nace-ai/drex-max`) | **741.0** | [501, 983] | 24 | 9 / 7 / 8 | 11.08% | 30.0% | 673 | \$0.0249 |
-| **6** | **Mammoth 1** (`baseten/mammoth-1`) | **724.2** | [547, 950] | 24 | 11 / 8 / 5 | 12.40% | 13.3% | 688 | \$0.0390 |
-| **7** | **Perplexity Decider v1.3** (`perplexity/pplx-decider-v1.3:free`) | **723.8** | [426, 2651] | 22 | 15 / 6 / 1 | 11.10% | 16.7% | 606 | **\$0.0000** |
-| **8** | **Drex Max v2** (`nace-ai/drex-max-v2`) | **579.4** | [371, 807] | 24 | 8 / 12 / 4 | 11.48% | 16.7% | 774 | \$0.0246 |
-| **9** | **Perplexity Decider Flash v1.3** (`perplexity/pplx-decider-flash-v1.3:free`) | **550.0** | [175, 964] | 18 | 11 / 5 / 2 | 17.94% | 26.7% | 640 | **\$0.0000** |
-| **10** | **Microsoft Decision 1.1** (`microsoft/microsoft-decision-1.1`) | **501.7** | [305, 695] | 24 | 9 / 13 / 2 | 17.03% | **0.0%** | 654 | \$0.0122 |
-| **11** | **Clef Flash** (`cloudflare/clef-flash`) | **345.3** | [134, 551] | 24 | 4 / 19 / 1 | 17.46% | **0.0%** | 704 | \$0.0283 |
-| **12** | **Liquid d1.3** (`liquid/d1.3`) | **307.7** | [113, 492] | 24 | 9 / 13 / 2 | 21.56% | 16.7% | 764 | **\$0.0057** |
-| **13** | **Jev 1.16** (`typesafe/jev-1.16`) | **170.9** | [3, 321] | 24 | 6 / 15 / 3 | 26.16% | 16.7% | 569 | \$0.0183 |
-| **14** | **GPT-6 Luna Decisions** (`openai/gpt-6-luna-decisions`) | **166.7** | [3, 314] | 26 | 5 / 17 / 4 | 24.43% | 60.0% | 508 | \$0.0548 |
-| **15** | **LingDT Decision Fast** (`antdigital/lingdt-decision-fast-1.0:free`) | **-83.4** | [-343, 144] | 18 | 1 / 7 / 10 | 28.10% | 40.0% | 1199 | **\$0.0000** |
-| — | *`uniform_random` (Local Floor)* | *-152.2* | *[-280, -60]* | *216* | *2 / 89 / 125* | *21.41%* | *—* | *0* | *\$0.0000* |
+|    Rank | Model                                                                         |   Joint Elo |        95% CI | Games |        W / D / L | Step 1 Win% Drop | Order Flip% | Avg ms | Tourney Cost |
+| ------: | ----------------------------------------------------------------------------- | ----------: | ------------: | ----: | ---------------: | ---------------: | ----------: | -----: | -----------: |
+|       — | _`sf_anchor_1320` (Pinned Anchor)_                                            |  **1320.0** |      _ANCHOR_ | _402_ | _166 / 15 / 221_ |          _4.15%_ |         _—_ |   _51_ |   _\$0.0000_ |
+|   **1** | **Gemini Decision 2** (`google/gemini-decision-2`)                            |  **1209.8** |  [1017, 1374] |    24 |       12 / 8 / 4 |        **5.19%** |    **0.0%** |    542 |     \$0.0382 |
+|   **2** | **Gemini Decision 1** (`google/gemini-decision-1`)                            |  **1209.4** |  [1082, 1370] |    24 |       12 / 7 / 5 |        **6.94%** |    **0.0%** |    626 |     \$0.0419 |
+|   **3** | **Liquid d1.3-ultra** (`liquid/d1.3-ultra`)                                   |  **1106.5** |   [890, 1303] |    24 |       12 / 5 / 7 |           13.36% |       20.0% |    705 | **\$0.0083** |
+| **4\*** | **Nemotron 3.5 Decision 8B** (`nvidia/nemotron-3.5-decision-8b:free`)         | **833.9\*** |   [579, 2777] |   6\* |        4 / 2 / 0 |           11.90% |       13.3% |    740 | **\$0.0000** |
+|   **5** | **Drex Max** (`nace-ai/drex-max`)                                             |   **741.0** |    [501, 983] |    24 |        9 / 7 / 8 |           11.08% |       30.0% |    673 |     \$0.0249 |
+|   **6** | **Mammoth 1** (`baseten/mammoth-1`)                                           |   **724.2** |    [547, 950] |    24 |       11 / 8 / 5 |           12.40% |       13.3% |    688 |     \$0.0390 |
+|   **7** | **Perplexity Decider v1.3** (`perplexity/pplx-decider-v1.3:free`)             |   **723.8** |   [426, 2651] |    22 |       15 / 6 / 1 |           11.10% |       16.7% |    606 | **\$0.0000** |
+|   **8** | **Drex Max v2** (`nace-ai/drex-max-v2`)                                       |   **579.4** |    [371, 807] |    24 |       8 / 12 / 4 |           11.48% |       16.7% |    774 |     \$0.0246 |
+|   **9** | **Perplexity Decider Flash v1.3** (`perplexity/pplx-decider-flash-v1.3:free`) |   **550.0** |    [175, 964] |    18 |       11 / 5 / 2 |           17.94% |       26.7% |    640 | **\$0.0000** |
+|  **10** | **Microsoft Decision 1.1** (`microsoft/microsoft-decision-1.1`)               |   **501.7** |    [305, 695] |    24 |       9 / 13 / 2 |           17.03% |    **0.0%** |    654 |     \$0.0122 |
+|  **11** | **Clef Flash** (`cloudflare/clef-flash`)                                      |   **345.3** |    [134, 551] |    24 |       4 / 19 / 1 |           17.46% |    **0.0%** |    704 |     \$0.0283 |
+|  **12** | **Liquid d1.3** (`liquid/d1.3`)                                               |   **307.7** |    [113, 492] |    24 |       9 / 13 / 2 |           21.56% |       16.7% |    764 | **\$0.0057** |
+|  **13** | **Jev 1.16** (`typesafe/jev-1.16`)                                            |   **170.9** |      [3, 321] |    24 |       6 / 15 / 3 |           26.16% |       16.7% |    569 |     \$0.0183 |
+|  **14** | **GPT-6 Luna Decisions** (`openai/gpt-6-luna-decisions`)                      |   **166.7** |      [3, 314] |    26 |       5 / 17 / 4 |           24.43% |       60.0% |    508 |     \$0.0548 |
+|  **15** | **LingDT Decision Fast** (`antdigital/lingdt-decision-fast-1.0:free`)         |   **-83.4** |   [-343, 144] |    18 |       1 / 7 / 10 |           28.10% |       40.0% |   1199 | **\$0.0000** |
+|       — | _`uniform_random` (Local Floor)_                                              |    _-152.2_ | _[-280, -60]_ | _216_ |   _2 / 89 / 125_ |         _21.41%_ |         _—_ |    _0_ |   _\$0.0000_ |
 
 > **Notes on excluded / provisional models:**
+>
 > - **Nemotron 3.5 Decision 8B (`:free`)** hit OpenRouter's 1,000/day free-tier request cap after 6 undefeated games (`4W/2D/0L`), making its 834 Elo provisional; **Perplexity Decider v1.3 (`:free`)** has a wide upper bound because it only lost 1 of 22 games.
 > - **Clef 2 (`cloudflare/clef-2`)** was evaluated in Step 1 (`15.67%` Win% drop, `0.0%` flip rate, 37% of Step 1 spend at \$0.0148/60 calls) and excluded from full tournament play on cost/performance.
 > - **Sage 2 (`levanto/sage2`)** returned `{'type': 'refusal'}` on chess positions; **Raven 1 (`langchain/raven-1:free`)** enforces a hard 16-option maximum on `choice` questions (`HTTP 422`).
@@ -103,6 +105,7 @@ flowchart LR
 ```
 
 ### 1. Single-Anchor Rank-Skew Bot Ladder (Step 0)
+
 Rather than assuming arbitrary Elo ratings for weak bots, only **one** bot is pinned: `sf_anchor_1320` (`Stockfish 19`, `UCI_LimitStrength = true`, `UCI_Elo = 1320`, `Threads = 1`, `Hash = 16 MB`, `movetime = 50 ms`).
 
 To build a smooth ladder from uniform random up to ~1800 Elo, `RankSkewBot` ranks **all** $k$ legal moves with full-strength Stockfish `depth = 5` (`MultiPV = k`) and samples rank $r \in \{1, \dots, k\}$ from an exponential decay distribution:
@@ -127,11 +130,12 @@ flowchart LR
 ```
 
 - **Option-order de-biasing:** Legal moves are deterministically shuffled in the runner per `(game_id, ply)` (never inside the bot adapter) so any position bias averages out across games.
-- **No prose move hints:** Choice labels are bare move strings (`Nf3`, `Bxd5`, `O-O`, `e4`) with no annotations like *"captures queen"* or *"gives check"*.
+- **No prose move hints:** Choice labels are bare move strings (`Nf3`, `Bxd5`, `O-O`, `e4`) with no annotations like _"captures queen"_ or _"gives check"_.
 - **Strict color balance & opening diversity:** Games start from 120 Stockfish-verified balanced 8-ply openings (`|eval| <= 50 cp`). Every scheduled opening is played **twice** (once as White, once as Black), enforced via `UNIQUE(stage, track, opening_id, white_id, black_id)`. Across the tournament, 14 of 15 models have an exact 50/50 White/Black split.
 - **FIDE termination + ply cap:** Checkmate, stalemate, insufficient material, threefold/fivefold repetition, 50/75-move rules, and a 160-ply draw cap are enforced and logged verbatim.
 
 ### 3. Single-Move Probe Suite (Step 1)
+
 Before playing full games, each model is evaluated on **30 middlegame positions × 2 independent move-list shuffles** (`60` trials), pre-graded with Stockfish `depth = 12` full `MultiPV`. Moves are scored by **Win% drop** using Lichess's centipawn-to-win-probability sigmoid (avoiding raw centipawn/mate distortion):
 
 $$\text{Win\%}(\text{cp}) = 50 + 50 \left(\frac{2}{1 + e^{-0.00368208 \cdot \text{cp}}} - 1\right)$$
@@ -139,9 +143,11 @@ $$\text{Win\%}(\text{cp}) = 50 + 50 \left(\frac{2}{1 + e^{-0.00368208 \cdot \tex
 Running two shuffles per position directly measures each model's **order-flip rate** (how often changing option ordering changes the chosen move).
 
 ### 4. Adaptive Full-Game Matchmaking & Elo Solver (Steps 2–3)
-- **Adaptive zoom-in:** After Step 2a seeding (against the 2 nearest estimated anchors) and Step 2b peer round-robin, Step 3 iteratively re-solves ratings and selects opponents maximizing Fisher information $I_{ij} = p_{ij}(1 - p_{ij})$ (peaking at 50/50 matchups, with a diversity decay and forced 2-rung anchor jumps for undefeated/winless clusters).
-- **Anchored Bradley-Terry MLE:** Fits player Elos $R_i$ and global White advantage $\gamma_W$ by maximizing the logistic log-likelihood over all game outcomes $s_g \in \{1, 0.5, 0\}$ subject to $R_{\text{sf\_anchor\_1320}} = 1320.0$:
 
+- **Adaptive zoom-in:** After Step 2a seeding (against the 2 nearest estimated anchors) and Step 2b peer round-robin, Step 3 iteratively re-solves ratings and selects opponents maximizing Fisher information $I_{ij} = p_{ij}(1 - p_{ij})$ (peaking at 50/50 matchups, with a diversity decay and forced 2-rung anchor jumps for undefeated/winless clusters).
+- **Anchored Bradley-Terry MLE:** Fits player Elos $R_i$ and global White advantage $\gamma_W$ by maximizing the logistic log-likelihood over all game outcomes
+
+$$s_g \in \{1, 0.5, 0\}$ subject to $R_{\text{sf\_anchor\_1320}} = 1320.0$$:
 $$E_{wb} = \frac{1}{1 + 10^{(R_b - R_w - \gamma_W)/400}}$$
 
 - **Uncertainty & verification:** 95% confidence intervals are computed via **paired-block bootstrap** (resampling color-swapped opening pairs to preserve the experimental design). All games can be exported directly to standard multi-game PGN (`dchess export-pgn`) for external cross-checking in **Ordo** or **BayesElo**.
@@ -151,6 +157,7 @@ $$E_{wb} = \frac{1}{1 + 10^{(R_b - R_w - \gamma_W)/400}}$$
 ## Quickstart
 
 ### Prerequisites
+
 - Python 3.12+ and [`uv`](https://docs.astral.sh/uv/)
 - An `OPENROUTER_API_KEY` (in your shell environment or a gitignored local `.env` file) for running decision models
 
