@@ -151,7 +151,9 @@ $$s_g \in \{1, 0.5, 0\}$$
 
 subject to
 
-$$R_{\text{sf\_anchor\_1320}} = 1320.0$$
+```math
+R_{\text{sf\_anchor\_1320}} = 1320.0
+```
 
 $$E_{wb} = \frac{1}{1 + 10^{(R_b - R_w - \gamma_W)/400}}$$
 
