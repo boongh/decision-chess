@@ -77,6 +77,16 @@ CREATE TABLE IF NOT EXISTS active_games (
     started_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS position_evals (
+    fen TEXT NOT NULL,
+    depth INTEGER NOT NULL,
+    best_uci TEXT NOT NULL,
+    best_win_pct REAL NOT NULL,
+    move_win_pcts_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (fen, depth)
+);
 """
 
 
@@ -127,6 +137,18 @@ class ProbeRecord:
     latency_ms: float
     cost_usd: float = 0.0
     probs: dict[str, float] | None = None
+    created_at: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class PositionEvalRecord:
+    """Cached Stockfish MultiPV=all evaluation for one board FEN at a fixed depth."""
+
+    fen: str
+    depth: int
+    best_uci: str
+    best_win_pct: float
+    move_win_pcts: dict[str, float]
     created_at: str = ""
 
 
@@ -552,3 +574,130 @@ class BenchmarkStore:
             )
             for r in rows
         ]
+
+    def fetch_model_plies(
+        self,
+        *,
+        track: str,
+        bot_ids: Iterable[str] | None = None,
+        exclude_local_anchors: bool = True,
+    ) -> list[PlyRecord]:
+        """Fetch per-ply rows (with probs_json) for tournament games on ``track``."""
+        clauses = ["g.track = ?", "p.probs_json IS NOT NULL"]
+        params: list[object] = [track]
+        if exclude_local_anchors:
+            clauses.append("p.bot_id NOT LIKE 'sf_%'")
+            clauses.append("p.bot_id != 'uniform_random'")
+        if bot_ids is not None:
+            bids = list(bot_ids)
+            if not bids:
+                return []
+            placeholders = ",".join("?" for _ in bids)
+            clauses.append(f"p.bot_id IN ({placeholders})")
+            params.extend(bids)
+
+        rows = self._conn.execute(
+            f"""
+            SELECT p.game_id, p.ply_index, p.side, p.bot_id, p.fen_before,
+                   p.chosen_uci, p.latency_ms, p.cost_usd, p.probs_json
+            FROM plies p
+            JOIN games g ON g.game_id = p.game_id
+            WHERE {' AND '.join(clauses)}
+            ORDER BY p.bot_id ASC, p.game_id ASC, p.ply_index ASC
+            """,
+            params,
+        ).fetchall()
+        return [
+            PlyRecord(
+                game_id=r["game_id"],
+                ply_index=int(r["ply_index"]),
+                side=r["side"],
+                bot_id=r["bot_id"],
+                fen_before=r["fen_before"],
+                chosen_uci=r["chosen_uci"],
+                latency_ms=float(r["latency_ms"]),
+                cost_usd=float(r["cost_usd"]),
+                probs=json.loads(r["probs_json"]) if r["probs_json"] else None,
+            )
+            for r in rows
+        ]
+
+    def save_position_evals(self, evals: Iterable[PositionEvalRecord]) -> None:
+        now = utc_now_iso()
+        with self._conn:
+            self._conn.executemany(
+                """
+                INSERT OR REPLACE INTO position_evals (
+                    fen, depth, best_uci, best_win_pct, move_win_pcts_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        ev.fen,
+                        ev.depth,
+                        ev.best_uci,
+                        ev.best_win_pct,
+                        json.dumps(ev.move_win_pcts),
+                        ev.created_at or now,
+                    )
+                    for ev in evals
+                ],
+            )
+
+    def fetch_position_evals(
+        self,
+        *,
+        depth: int,
+        fens: Iterable[str] | None = None,
+    ) -> dict[str, PositionEvalRecord]:
+        if fens is not None:
+            fen_list = list(set(fens))
+            if not fen_list:
+                return {}
+            out: dict[str, PositionEvalRecord] = {}
+            # Chunk IN-clauses to stay safely under SQLite's parameter limit.
+            for i in range(0, len(fen_list), 500):
+                chunk = fen_list[i : i + 500]
+                placeholders = ",".join("?" for _ in chunk)
+                rows = self._conn.execute(
+                    f"""
+                    SELECT fen, depth, best_uci, best_win_pct, move_win_pcts_json, created_at
+                    FROM position_evals
+                    WHERE depth = ? AND fen IN ({placeholders})
+                    """,
+                    [depth, *chunk],
+                ).fetchall()
+                for r in rows:
+                    out[r["fen"]] = PositionEvalRecord(
+                        fen=r["fen"],
+                        depth=int(r["depth"]),
+                        best_uci=r["best_uci"],
+                        best_win_pct=float(r["best_win_pct"]),
+                        move_win_pcts={
+                            k: float(v) for k, v in json.loads(r["move_win_pcts_json"]).items()
+                        },
+                        created_at=r["created_at"],
+                    )
+            return out
+
+        rows = self._conn.execute(
+            """
+            SELECT fen, depth, best_uci, best_win_pct, move_win_pcts_json, created_at
+            FROM position_evals
+            WHERE depth = ?
+            """,
+            (depth,),
+        ).fetchall()
+        return {
+            r["fen"]: PositionEvalRecord(
+                fen=r["fen"],
+                depth=int(r["depth"]),
+                best_uci=r["best_uci"],
+                best_win_pct=float(r["best_win_pct"]),
+                move_win_pcts={
+                    k: float(v) for k, v in json.loads(r["move_win_pcts_json"]).items()
+                },
+                created_at=r["created_at"],
+            )
+            for r in rows
+        }

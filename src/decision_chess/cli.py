@@ -26,6 +26,12 @@ from decision_chess.bots.openrouter import (
     DecisionModelBot,
     load_model_specs,
 )
+from decision_chess.calibration import (
+    BotCalibrationSummary,
+    TurnSample,
+    evaluate_calibration,
+    grade_positions_parallel,
+)
 from decision_chess.dashboard import DashboardDataProvider, create_dashboard_server
 from decision_chess.export_site import export_static_site
 from decision_chess.openings import generate_balanced_openings, load_openings, save_openings
@@ -514,6 +520,142 @@ def _cmd_export_site(args: argparse.Namespace) -> None:
     )
 
 
+def _render_calibration_summary(
+    summaries: list[BotCalibrationSummary], title: str
+) -> None:
+    table = Table(title=title)
+    table.add_column("Bot ID", style="bold", no_wrap=True)
+    table.add_column("Track", no_wrap=True)
+    table.add_column("Turns", justify="right", no_wrap=True)
+    table.add_column("Spearman", justify="right", no_wrap=True)
+    table.add_column("NDCG@5", justify="right", style="cyan", no_wrap=True)
+    table.add_column("P(Good)", justify="right", no_wrap=True)
+    table.add_column("P(Blund)", justify="right", no_wrap=True)
+    table.add_column("NLL#1", justify="right", no_wrap=True)
+    table.add_column("ECE(G)", justify="right", no_wrap=True)
+    table.add_column("Conf", justify="right", no_wrap=True)
+    table.add_column("GoodAcc", justify="right", no_wrap=True)
+    table.add_column("Overconf", justify="right", no_wrap=True)
+    table.add_column("Ent", justify="right", no_wrap=True)
+
+    for s in summaries:
+        table.add_row(
+            s.bot_id,
+            s.track,
+            str(s.turns),
+            f"{s.spearman_rho:+.3f}",
+            f"{s.ndcg_at_5:.3f}",
+            f"{s.p_good:.1f}%",
+            f"{s.p_blunder:.1f}%",
+            f"{s.nll_best:.2f}",
+            f"{s.ece_top_good:.1f}%",
+            f"{s.mean_top_conf:.1f}%",
+            f"{s.good_move_acc:.1f}%",
+            f"{s.overconf_gap_good:+.1f}%",
+            f"{s.norm_entropy:.2f}",
+        )
+    console.print(table)
+
+
+def _cmd_calibration_report(args: argparse.Namespace) -> None:
+    samples: list[TurnSample] = []
+    with BenchmarkStore(args.db) as store:
+        if args.source == "probes":
+            probes = load_probes(args.probes)
+            probe_map = {p.position_id: p for p in probes}
+            records = store.fetch_probes(track=args.track)
+            for r in records:
+                if args.exclude_local_anchors and (
+                    r.bot_id.startswith("sf_") or r.bot_id == "uniform_random"
+                ):
+                    continue
+                if not r.probs:
+                    continue
+                p = probe_map.get(r.position_id)
+                if p is None:
+                    continue
+                samples.append(
+                    TurnSample(
+                        bot_id=r.bot_id,
+                        track=r.track,
+                        chosen_uci=r.chosen_uci,
+                        probs=r.probs,
+                        move_win_pcts=p.move_win_pcts,
+                    )
+                )
+            title = f"Step 1 Probe Calibration vs Stockfish Depth-12 ({args.track or 'all tracks'})"
+        else:
+            track = args.track or PRIMARY_TRACK
+            plies = store.fetch_model_plies(
+                track=track,
+                exclude_local_anchors=args.exclude_local_anchors,
+            )
+            fens = [p.fen_before for p in plies]
+            unique_fens = list(dict.fromkeys(fens))
+            cached = store.fetch_position_evals(depth=args.depth, fens=unique_fens)
+            missing = sum(1 for f in unique_fens if f not in cached)
+            if missing > 0:
+                console.print(
+                    f"Grading {missing} uncached tournament positions at Stockfish "
+                    f"depth={args.depth} MultiPV=all ({args.workers} workers)..."
+                )
+                with Progress(
+                    TextColumn("[progress.description]{task.description}"),
+                    BarColumn(),
+                    MofNCompleteColumn(),
+                    TimeElapsedColumn(),
+                    TimeRemainingColumn(),
+                    console=console,
+                ) as progress:
+                    prog_id = progress.add_task(
+                        f"Grading depth={args.depth} FENs", total=missing
+                    )
+                    evals = grade_positions_parallel(
+                        unique_fens,
+                        stockfish_path=args.stockfish,
+                        store=store,
+                        depth=args.depth,
+                        workers=args.workers,
+                        on_progress=lambda n: progress.advance(prog_id, n),
+                    )
+            else:
+                evals = cached
+
+            for ply in plies:
+                ev = evals.get(ply.fen_before)
+                if ev is None or not ply.probs:
+                    continue
+                samples.append(
+                    TurnSample(
+                        bot_id=ply.bot_id,
+                        track=track,
+                        chosen_uci=ply.chosen_uci,
+                        probs=ply.probs,
+                        move_win_pcts=ev.move_win_pcts,
+                        ply_index=ply.ply_index,
+                    )
+                )
+            title = (
+                f"Tournament Ply Calibration vs Stockfish Depth-{args.depth} "
+                f"({track}, {len(samples)} turns)"
+            )
+
+    if not samples:
+        console.print("[yellow]No evaluated turns with probability distributions found.[/]")
+        return
+
+    summaries = evaluate_calibration(samples)
+    _render_calibration_summary(summaries, title=title)
+    if args.json_out:
+        out_path = Path(args.json_out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            json.dumps([asdict(s) for s in summaries], indent=2),
+            encoding="utf-8",
+        )
+        console.print(f"[green]Wrote calibration JSON report to {out_path}[/]")
+
+
 def _cmd_dashboard(args: argparse.Namespace) -> None:
     provider = DashboardDataProvider(
         db_path=args.db,
@@ -686,6 +828,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_pr.add_argument("--track", type=str, default=None)
     p_pr.add_argument("--json-out", type=Path, default=None)
     p_pr.set_defaults(func=_cmd_probe_report)
+
+    p_cal = sub.add_parser(
+        "calibration-report",
+        help="Analyze rank alignment and probability calibration against Stockfish MultiPV.",
+    )
+    p_cal.add_argument("--source", choices=["probes", "plies"], default="probes")
+    p_cal.add_argument("--db", type=Path, default=DEFAULT_DB)
+    p_cal.add_argument("--probes", type=Path, default=DEFAULT_PROBES)
+    p_cal.add_argument("--stockfish", type=Path, default=DEFAULT_STOCKFISH)
+    p_cal.add_argument("--track", type=str, default=None)
+    p_cal.add_argument("--depth", type=int, default=10, help="Stockfish depth for ply grading.")
+    p_cal.add_argument(
+        "--workers",
+        type=int,
+        default=max(1, min(8, (os.cpu_count() or 2) - 2)),
+    )
+    p_cal.add_argument("--include-local-anchors", dest="exclude_local_anchors", action="store_false")
+    p_cal.set_defaults(exclude_local_anchors=True)
+    p_cal.add_argument("--json-out", type=Path, default=None)
+    p_cal.set_defaults(func=_cmd_calibration_report)
 
     p_dash = sub.add_parser("dashboard", help="Serve the live local benchmark web dashboard.")
     p_dash.add_argument("--db", type=Path, default=DEFAULT_DB)
