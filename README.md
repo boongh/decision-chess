@@ -149,17 +149,17 @@ A chosen move's **Win% drop** is simply $\text{Win\%}(\text{best move}) - \text{
 To avoid wasting API budget playing a weak model against Stockfish 1320 (or a strong model against random), we run **all 12 calibrated Step 0 local bots** on the **exact same 30 probe positions** (`60` trials each). Because Step 0 already gave each local bot an anchored Elo rating, this builds an empirical lookup curve mapping Mean Win% Drop to Elo:
 
 | Local Bot (Step 0 Reference) | Calibrated Elo | Mean Win% Drop (30 Probes) | Top-1% | Top-3% |
-| --- | ---: | ---: | ---: | ---: |
-| `sf_skew_b1.80` | 1807 | 1.94% | 45.0% | 83.3% |
-| `sf_skew_b1.20` | 1660 | 2.32% | 50.0% | 83.3% |
-| `sf_skew_b0.85` | 1443 | 3.60% | 36.7% | 70.0% |
-| `sf_anchor_1320` *(anchor)* | **1320** | **4.15%** | 31.7% | 63.3% |
-| `sf_skew_b0.50` | 1133 | 5.20% | 23.3% | 61.7% |
-| `sf_skew_b0.36` | 933 | 7.09% | 18.3% | 50.0% |
-| `sf_skew_b0.25` | 748 | 7.26% | 21.7% | 55.0% |
-| `sf_skew_b0.17` | 501 | 9.19% | 11.7% | 35.0% |
-| `sf_skew_b0.10` | 200 | 17.46% | 6.7% | 20.0% |
-| `uniform_random` | -152 | 21.41% | 6.7% | 20.0% |
+| ---------------------------- | -------------: | -------------------------: | -----: | -----: |
+| `sf_skew_b1.80`              |           1807 |                      1.94% |  45.0% |  83.3% |
+| `sf_skew_b1.20`              |           1660 |                      2.32% |  50.0% |  83.3% |
+| `sf_skew_b0.85`              |           1443 |                      3.60% |  36.7% |  70.0% |
+| `sf_anchor_1320` _(anchor)_  |       **1320** |                  **4.15%** |  31.7% |  63.3% |
+| `sf_skew_b0.50`              |           1133 |                      5.20% |  23.3% |  61.7% |
+| `sf_skew_b0.36`              |            933 |                      7.09% |  18.3% |  50.0% |
+| `sf_skew_b0.25`              |            748 |                      7.26% |  21.7% |  55.0% |
+| `sf_skew_b0.17`              |            501 |                      9.19% |  11.7% |  35.0% |
+| `sf_skew_b0.10`              |            200 |                     17.46% |   6.7% |  20.0% |
+| `uniform_random`             |           -152 |                     21.41% |   6.7% |  20.0% |
 
 When a decision model completes Step 1, `estimate_initial_elos_from_probes` sorts these anchor points by Win% drop, finds the two local bots bracketing the model's Mean Win% Drop, and **linearly interpolates** between their Elos (clamping to the top/bottom anchor if outside the range):
 
@@ -175,24 +175,26 @@ When a decision model completes Step 1, `estimate_initial_elos_from_probes` sort
 Instead of sequential Elo updates (which depend on what order games were played and sensitive K-factors), we solve for every player's Elo **globally across all games at once** via Maximum Likelihood Estimation (MLE):
 
 1. **Variables for a single game $g$** (where player $w$ plays **White** and player $b$ plays **Black**):
-   - $R_w, R_b$: the unknown Elo ratings of White and Black.
-   - $\gamma_W$: a single global **White first-move advantage** in Elo points, fitted from the data (`+2.5` Elo in our full run).
-   - $s_g \in \{1,\; 0.5,\; 0\}$: the **actual game result from White's perspective** (`1` = White win `1-0`, `0.5` = draw `1/2-1/2`, `0` = Black win `0-1`).
-   - $E_{wb} \in (0, 1)$: the **expected score for White** predicted by the standard Elo logistic formula given the rating gap:
+    - $R_w, R_b$: the unknown Elo ratings of White and Black.
+    - $\gamma_W$: a single global **White first-move advantage** in Elo points, fitted from the data (`+2.5` Elo in our full run).
+    - $s_g \in \{1,\; 0.5,\; 0\}$: the **actual game result from White's perspective** (`1` = White win `1-0`, `0.5` = draw `1/2-1/2`, `0` = Black win `0-1`).
+    - $E_{wb} \in (0, 1)$: the **expected score for White** predicted by the standard Elo logistic formula given the rating gap:
 
 $$E_{wb} = \frac{1}{1 + 10^{(R_b - R_w - \gamma_W)/400}}$$
 
-   *(Intuition: if both players are equal and $\gamma_W = 0$, $E_{wb} = 0.5$. If White is 400 Elo stronger than Black, $E_{wb} = \frac{1}{1 + 10^{-1}} \approx 0.909$, i.e. 10:1 odds.)*
+_(Intuition: if both players are equal and $\gamma_W = 0$, $E\_{wb} = 0.5$. If White is 400 Elo stronger than Black, $E\_{wb} = \frac{1}{1 + 10^{-1}} \approx 0.909$, i.e. 10:1 odds.)_
 
 2. **Objective (Maximum Likelihood):** The solver chooses the ratings $R$ and White advantage $\gamma_W$ that make all observed game outcomes $s_g$ as probable as possible by maximizing the total log-likelihood:
 
 $$\mathcal{L}(R, \gamma_W) = \sum_{g} \Big[ s_g \ln(E_{w_g b_g}) + (1 - s_g) \ln(1 - E_{w_g b_g}) \Big]$$
 
-   *(We add a tiny L2 regularizer $\lambda = 10^{-5}$ that shifts well-connected players by `<0.01` Elo while preventing ratings from diverging to $\pm\infty$ if a player temporarily has a 0% or 100% score.)*
+_(We add a tiny L2 regularizer $\lambda = 10^{-5}$ that shifts well-connected players by `<0.01` Elo while preventing ratings from diverging to $\pm\infty$ if a player temporarily has a 0% or 100% score.)_
 
-3. **Why one rating must be pinned:** Notice that $E_{wb}$ depends only on the *difference* $R_b - R_w$ — adding `+500` to every player would produce the exact same predicted scores. Pinning our single reference engine locks the entire scale in place:
+3. **Why one rating must be pinned:** Notice that $E_{wb}$ depends only on the _difference_ $R_b - R_w$ — adding `+500` to every player would produce the exact same predicted scores. Pinning our single reference engine locks the entire scale in place:
 
+```math
 $$R_{\text{sf\_anchor\_1320}} = 1320.0$$
+```
 
 - **Uncertainty & verification:** 95% confidence intervals are computed via **paired-block bootstrap** (resampling color-swapped opening pairs to preserve the experimental design). All games can be exported directly to standard multi-game PGN (`dchess export-pgn`) for external cross-checking in **Ordo** or **BayesElo**.
 
