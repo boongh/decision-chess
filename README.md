@@ -88,6 +88,8 @@ All tournament results below are on our primary **`ascii_san_v1`** track (2D lab
 
 ### 4-Stage Benchmark Pipeline
 
+### 1. Single-Anchor Rank-Skew Bot Ladder (Step 0)
+
 ```mermaid
 flowchart LR
     S0["Step 0: Local Anchor Calibration\n12 bots · 2,100 games · $0\nPinned: Stockfish 19 UCI_Elo=1320"]
@@ -103,8 +105,6 @@ flowchart LR
     S3 -. "Re-solve Elo\neach round" .-> S3
     S3 --> SOLVE
 ```
-
-### 1. Single-Anchor Rank-Skew Bot Ladder (Step 0)
 
 Rather than assuming arbitrary Elo ratings for weak bots, only **one** bot is pinned: `sf_anchor_1320` (`Stockfish 19`, `UCI_LimitStrength = true`, `UCI_Elo = 1320`, `Threads = 1`, `Hash = 16 MB`, `movetime = 50 ms`).
 
