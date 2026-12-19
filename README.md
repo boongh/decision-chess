@@ -148,7 +148,9 @@ Running two shuffles per position directly measures each model's **order-flip ra
 - **Anchored Bradley-Terry MLE:** Fits player Elos $R_i$ and global White advantage $\gamma_W$ by maximizing the logistic log-likelihood over all game outcomes
 
 $$s_g \in \{1, 0.5, 0\}$$
+
 subject to
+
 $$R_{\text{sf\_anchor\_1320}} = 1320.0$$
 
 $$E_{wb} = \frac{1}{1 + 10^{(R_b - R_w - \gamma_W)/400}}$$
