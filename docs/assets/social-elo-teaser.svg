@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <style>
+      .sans { font-family: 'Adwaita Sans', 'Plus Jakarta Sans', 'Noto Sans', sans-serif; }
+      .mono { font-family: 'Adwaita Mono', 'IBM Plex Mono', 'Liberation Mono', monospace; font-variant-numeric: tabular-nums; }
+    </style>
+    <pattern id="anchor-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="10" height="10" fill="#282326"/>
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#f2ecef" stroke-opacity="0.09" stroke-width="2"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer dark canvas -->
+  <rect width="1600" height="900" fill="#141213"/>
+
+  <!-- Main framed surface (matches og-image.png) -->
+  <rect x="32" y="32" width="1536" height="836" rx="20" fill="#1c191b" stroke="#f2ecef" stroke-opacity="0.09" stroke-width="1.5"/>
+
+  <!-- Brand row (logo optically flush-left at x=88 based on 86x120+32+16 bbox) -->
+  <image href="data:image/png;base64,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" x="78.6" y="68" width="44" height="44" preserveAspectRatio="xMidYMid meet"/>
+  <text x="128" y="99" class="sans" font-size="23" font-weight="600" fill="#f2ecef" letter-spacing="-0.3">DecisionChess</text>
+  <text x="1512" y="98" class="mono" font-size="17" font-weight="400" fill="#887980" text-anchor="end">5 of 15 models shown</text>
+
+  <!-- Headline & subhead -->
+  <text x="88" y="162" class="sans" font-size="42" font-weight="600" fill="#f2ecef" letter-spacing="-0.8">Zero-shot chess Elo of System 1 decision models</text>
+  <text x="88" y="200" class="sans" font-size="21" font-weight="400" fill="#b5a7ad">Single forward pass with zero output tokens, anchored to Stockfish 1320</text>
+
+  <!-- Header rule -->
+  <line x1="88" y1="232" x2="1512" y2="232" stroke="#f2ecef" stroke-opacity="0.08" stroke-width="1"/>
+
+  <!-- Vertical gridlines -->
+  <line x1="440.0" y1="288" x2="440.0" y2="716" stroke="#f2ecef" stroke-opacity="0.065" stroke-width="1"/>
+  <text x="440.0" y="746" class="mono" font-size="16" font-weight="400" fill="#887980" text-anchor="middle">−200</text>
+  <line x1="560.0" y1="288" x2="560.0" y2="716" stroke="#f2ecef" stroke-opacity="0.28" stroke-width="1.5"/>
+  <text x="560.0" y="746" class="mono" font-size="16" font-weight="500" fill="#b5a7ad" text-anchor="middle">0</text>
+  <line x1="680.0" y1="288" x2="680.0" y2="716" stroke="#f2ecef" stroke-opacity="0.065" stroke-width="1"/>
+  <text x="680.0" y="746" class="mono" font-size="16" font-weight="400" fill="#887980" text-anchor="middle">200</text>
+  <line x1="800.0" y1="288" x2="800.0" y2="716" stroke="#f2ecef" stroke-opacity="0.065" stroke-width="1"/>
+  <text x="800.0" y="746" class="mono" font-size="16" font-weight="400" fill="#887980" text-anchor="middle">400</text>
+  <line x1="920.0" y1="288" x2="920.0" y2="716" stroke="#f2ecef" stroke-opacity="0.065" stroke-width="1"/>
+  <text x="920.0" y="746" class="mono" font-size="16" font-weight="400" fill="#887980" text-anchor="middle">600</text>
+  <line x1="1040.0" y1="288" x2="1040.0" y2="716" stroke="#f2ecef" stroke-opacity="0.065" stroke-width="1"/>
+  <text x="1040.0" y="746" class="mono" font-size="16" font-weight="400" fill="#887980" text-anchor="middle">800</text>
+  <line x1="1160.0" y1="288" x2="1160.0" y2="716" stroke="#f2ecef" stroke-opacity="0.065" stroke-width="1"/>
+  <text x="1160.0" y="746" class="mono" font-size="16" font-weight="400" fill="#887980" text-anchor="middle">1000</text>
+  <line x1="1280.0" y1="288" x2="1280.0" y2="716" stroke="#f2ecef" stroke-opacity="0.065" stroke-width="1"/>
+  <text x="1280.0" y="746" class="mono" font-size="16" font-weight="400" fill="#887980" text-anchor="middle">1200</text>
+  <line x1="1400.0" y1="288" x2="1400.0" y2="716" stroke="#f2ecef" stroke-opacity="0.065" stroke-width="1"/>
+  <text x="1400.0" y="746" class="mono" font-size="16" font-weight="400" fill="#887980" text-anchor="middle">1400</text>
+
+  <!-- Column labels & vertical 1320 benchmark rule -->
+  <text x="88" y="272" class="sans" font-size="15" font-weight="500" fill="#887980">Model</text>
+  <text x="1352.0" y="272" class="mono" font-size="15" font-weight="500" fill="#b5a7ad" text-anchor="middle">Anchor 1320</text>
+  <text x="1512" y="272" class="mono" font-size="15" font-weight="500" fill="#887980" text-anchor="end">Elo</text>
+  <line x1="1352.0" y1="284" x2="1352.0" y2="716" stroke="#b5a7ad" stroke-opacity="0.50" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+  <line x1="88" y1="368" x2="1512" y2="368" stroke="#f2ecef" stroke-opacity="0.08" stroke-width="1"/>
+  <!-- Reference row: Stockfish 1320 -->
+  <text x="88" y="320.0" class="sans" font-size="22" font-weight="500" fill="#b5a7ad">Stockfish 1320</text>
+  <text x="88" y="341.0" class="sans" font-size="14.5" font-weight="400" fill="#887980">Pinned benchmark</text>
+  <rect x="560.00" y="305.00" width="792.00" height="34.00" fill="url(#anchor-hatch)" stroke="#887980" stroke-opacity="0.55" stroke-width="1.25"/>
+  <line x1="1352.00" y1="304.00" x2="1352.00" y2="340.00" stroke="#b5a7ad" stroke-width="2.5"/>
+  <text x="1512" y="331.0" class="mono" font-size="24" font-weight="500" fill="#b5a7ad" text-anchor="end">1320</text>
+  <!-- Model row: Gemini Decision 2 -->
+  <text x="88" y="420.0" class="sans" font-size="23" font-weight="500" fill="#f2ecef">Gemini Decision 2</text>
+  <path d="M 560.00 394.00 L 1279.88 394.00 Q 1285.88 394.00 1285.88 400.00 L 1285.88 424.00 Q 1285.88 430.00 1279.88 430.00 L 560.00 430.00 Z" fill="#f4a9c4"/>
+  <text x="1512" y="421.0" class="mono" font-size="25" font-weight="600" fill="#f4a9c4" text-anchor="end">1210</text>
+  <!-- Model row: Drex Max -->
+  <text x="88" y="486.0" class="sans" font-size="23" font-weight="500" fill="#f2ecef">Drex Max</text>
+  <path d="M 560.00 460.00 L 998.60 460.00 Q 1004.60 460.00 1004.60 466.00 L 1004.60 490.00 Q 1004.60 496.00 998.60 496.00 L 560.00 496.00 Z" fill="#f4a9c4"/>
+  <text x="1512" y="487.0" class="mono" font-size="25" font-weight="500" fill="#f2ecef" text-anchor="end">741</text>
+  <!-- Model row: Microsoft Decision 1.1 -->
+  <text x="88" y="552.0" class="sans" font-size="23" font-weight="500" fill="#f2ecef">Microsoft Decision 1.1</text>
+  <path d="M 560.00 526.00 L 855.02 526.00 Q 861.02 526.00 861.02 532.00 L 861.02 556.00 Q 861.02 562.00 855.02 562.00 L 560.00 562.00 Z" fill="#f4a9c4"/>
+  <text x="1512" y="553.0" class="mono" font-size="25" font-weight="500" fill="#f2ecef" text-anchor="end">502</text>
+  <!-- Model row: GPT-6 Luna Decisions -->
+  <text x="88" y="618.0" class="sans" font-size="23" font-weight="500" fill="#f2ecef">GPT-6 Luna Decisions</text>
+  <path d="M 560.00 592.00 L 654.02 592.00 Q 660.02 592.00 660.02 598.00 L 660.02 622.00 Q 660.02 628.00 654.02 628.00 L 560.00 628.00 Z" fill="#f4a9c4"/>
+  <text x="1512" y="619.0" class="mono" font-size="25" font-weight="500" fill="#f2ecef" text-anchor="end">167</text>
+  <!-- Model row: LingDT Decision Fast -->
+  <text x="88" y="684.0" class="sans" font-size="23" font-weight="500" fill="#f2ecef">LingDT Decision Fast</text>
+  <path d="M 560.00 658.00 L 515.96 658.00 Q 509.96 658.00 509.96 664.00 L 509.96 688.00 Q 509.96 694.00 515.96 694.00 L 560.00 694.00 Z" fill="#b36d86"/>
+  <text x="1512" y="685.0" class="mono" font-size="25" font-weight="500" fill="#d897ae" text-anchor="end">−83</text>
+  <line x1="560.0" y1="288" x2="560.0" y2="716" stroke="#f2ecef" stroke-opacity="0.34" stroke-width="1.5"/>
+
+  <!-- Footer -->
+  <line x1="88" y1="776" x2="1512" y2="776" stroke="#f2ecef" stroke-opacity="0.08" stroke-width="1"/>
+  <text x="88" y="828" class="sans" font-size="18" font-weight="400" fill="#887980">Full 15-model leaderboard and game replays</text>
+  <text x="1512" y="828" class="mono" font-size="20" font-weight="500" fill="#f4a9c4" text-anchor="end">decision-chess.suvijakv.dev</text>
+</svg>

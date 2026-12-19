@@ -7,11 +7,12 @@
 **Zero-shot chess Elo ratings and game replays for System 1 decision models.**
 
 [![Live Leaderboard](https://img.shields.io/badge/Live%20Leaderboard-decision--chess.suvijakv.dev-c4567e?style=for-the-badge)](https://decision-chess.suvijakv.dev/)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-boongh%2Fdecision--chess-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/boongh/decision-chess)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
 [![Stockfish 19](<https://img.shields.io/badge/Anchor-Stockfish%2019%20(1320)-2d2629?style=for-the-badge>)](configs/step0_bots.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-786a70?style=for-the-badge)](LICENSE)
 
-[**Explore the Live Leaderboard & Interactive Game Replays →**](https://decision-chess.suvijakv.dev/)
+[**Live Leaderboard & Game Replays →**](https://decision-chess.suvijakv.dev/) · [**Source Repository →**](https://github.com/boongh/decision-chess)
 
 </div>
 
@@ -210,7 +211,9 @@ $$R_{\text{sf\_anchor\_1320}} = 1320.0$$
 ### Setup & Local Calibration (Step 0, Free)
 
 ```bash
-# 1. Install dependencies
+# 1. Clone the repository and install dependencies
+git clone https://github.com/boongh/decision-chess.git
+cd decision-chess
 uv sync --extra dev
 
 # 2. Download the latest official Stockfish Linux x86-64 binary into .bin/stockfish
